@@ -1,0 +1,13 @@
+specialite,code_metier,titre,justification
+reseaux,15-1241.00,Computer Network Architects,Conception et dimensionnement des infrastructures réseau LAN et WAN.
+reseaux,15-1244.00,Network and Computer Systems Administrators,Installation et administration des réseaux ainsi que surveillance de leur disponibilité.
+reseaux,15-1231.00,Computer Network Support Specialists,Diagnostic et maintenance des réseaux de communication.
+systemes-embarques,17-2061.00,Computer Hardware Engineers,Conception et tests de composants informatiques pour représenter le volet matériel.
+systemes-embarques,17-2072.00,"Electronics Engineers, Except Computer",Conception de circuits électroniques et de systèmes de commande.
+systemes-embarques,15-1252.00,Software Developers,Métier généraliste retenu pour le développement de logiciels spécialisés et leur intégration avec le matériel.
+genie-logiciel,15-1252.00,Software Developers,Conception et évolution de logiciels selon les besoins des utilisateurs.
+genie-logiciel,15-1251.00,Computer Programmers,Écriture et maintenance du code des applications.
+genie-logiciel,15-1253.00,Software Quality Assurance Analysts and Testers,Conception et exécution de tests pour vérifier la qualité des logiciels.
+business-intelligence,15-2051.01,Business Intelligence Analysts,Analyse des données et production de rapports pour éclairer les décisions.
+business-intelligence,15-2051.00,Data Scientists,Analyse et interprétation de données pour dégager des tendances.
+business-intelligence,15-1242.00,Database Administrators,Gestion des bases de données qui alimentent les outils décisionnels.

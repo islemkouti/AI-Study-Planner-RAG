@@ -1,0 +1,7 @@
+Routage et commutation — Fiche de référence
+
+Contexte : laboratoire fictif CAMPUS-01. Les deux fiches décrivent la même configuration et la même version du laboratoire.
+
+Le VLAN 20 est réservé aux postes étudiants. Sa passerelle IPv4 sur le commutateur de niveau 3 est 192.168.20.1/24.
+
+Le lien entre SW1 et SW2 transporte les VLAN 10 et 20 sur un trunk 802.1Q. Le VLAN 999 sert de VLAN natif sur les deux extrémités.

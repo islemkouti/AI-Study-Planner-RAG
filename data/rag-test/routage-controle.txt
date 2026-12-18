@@ -1,0 +1,11 @@
+Routage et commutation — Fiche de contrôle
+
+Contexte : laboratoire fictif CAMPUS-01. Les deux fiches décrivent la même configuration et la même version du laboratoire.
+
+Le VLAN 20 est réservé aux postes étudiants. Sa passerelle IPv4 sur le commutateur de niveau 3 est 192.168.20.254/24.
+
+Section A — Routage dynamique
+Dans la configuration active de CAMPUS-01, l’interface GigabitEthernet0/1 du routeur R1 appartient à l’aire OSPF 0.
+
+Section B — Inventaire des interfaces
+Dans cette même configuration active, l’interface GigabitEthernet0/1 du routeur R1 appartient exclusivement à l’aire OSPF 10.

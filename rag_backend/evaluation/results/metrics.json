@@ -1,0 +1,692 @@
+{
+  "provenance": "Petit corpus de démonstration. Le passage RFC 2131 est une citation publique. Les autres textes et les paires sont synthétiques, avec des erreurs intentionnelles.",
+  "sources": {
+    "rfc2131-extrait.txt": {
+      "type": "public",
+      "url": "https://www.rfc-editor.org/rfc/rfc2131.html#section-4.1",
+      "section": "4.1"
+    }
+  },
+  "configuration": {
+    "embeddings": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "top_k": 5,
+    "generation": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b"
+    },
+    "versions": {
+      "sentence-transformers": "6.3.0",
+      "faiss-cpu": "1.16.0",
+      "numpy": "2.5.5"
+    }
+  },
+  "runs": {
+    "V1 — FAISS": {
+      "metrics": {
+        "Recall@5": 1.0,
+        "MRR": 1.0,
+        "Latence recherche moyenne (ms)": 17.044,
+        "Citation Accuracy": 1.0,
+        "Réponses attendues ou abstentions": 1.0,
+        "Latence génération moyenne (ms)": 706.13
+      },
+      "cases": [
+        {
+          "id": "dhcp",
+          "ranking": [
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ]
+          ],
+          "retrieval_ms": 12.04,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 1044.75,
+          "answer": {
+            "status": "answered",
+            "answer": "DHCP uses UDP as its transport protocol. [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "rfc2131-extrait.txt",
+                "document_id": "f64943506ccc4ed49901ce91c1af5b57",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "DHCP uses UDP as its transport protocol."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "dhcp-paraphrase",
+          "ranking": [
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ]
+          ],
+          "retrieval_ms": 16.84,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 796.13,
+          "answer": {
+            "status": "answered",
+            "answer": "UDP [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "reseaux.txt",
+                "document_id": "7bdcbf50e0a74ffc9eab309f34305e88",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le protocole DHCP utilise UDP pour attribuer automatiquement les adresses IP."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "dns",
+          "ranking": [
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ],
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ],
+            [
+              "maths.txt",
+              "b2-1"
+            ]
+          ],
+          "retrieval_ms": 18.59,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 592.53,
+          "answer": {
+            "status": "answered",
+            "answer": "Le DNS associe les noms de domaine à des adresses IP. [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "reseaux.txt",
+                "document_id": "7bdcbf50e0a74ffc9eab309f34305e88",
+                "passage_id": "b2-1",
+                "page": null,
+                "location": "Ligne 2",
+                "quote": "Le DNS associe les noms de domaine à des adresses IP."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "maths",
+          "ranking": [
+            [
+              "maths.txt",
+              "b2-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ],
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ]
+          ],
+          "retrieval_ms": 21.64,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 592.06,
+          "answer": {
+            "status": "answered",
+            "answer": "Un triangle équilatéral a trois côtés de même longueur. [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "maths.txt",
+                "document_id": "7841fcf1bbd347d3bfa77b37b8871c07",
+                "passage_id": "b2-1",
+                "page": null,
+                "location": "Ligne 2",
+                "quote": "Un triangle équilatéral a trois côtés de même longueur."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "sans-preuve",
+          "ranking": [
+            [
+              "maths.txt",
+              "b2-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ]
+          ],
+          "retrieval_ms": 16.11,
+          "generation_ms": 505.18,
+          "answer": {
+            "status": "insufficient_evidence",
+            "answer": "Les documents importés ne suffisent pas pour répondre.",
+            "citations": []
+          },
+          "expected_answer_ok": true,
+          "citations": 0,
+          "correct_citations": 0
+        }
+      ]
+    },
+    "V2 — FAISS + BM25 + RRF": {
+      "metrics": {
+        "Recall@5": 1.0,
+        "MRR": 1.0,
+        "Latence recherche moyenne (ms)": 19.082,
+        "Citation Accuracy": 1.0,
+        "Réponses attendues ou abstentions": 1.0,
+        "Latence génération moyenne (ms)": 820.334
+      },
+      "cases": [
+        {
+          "id": "dhcp",
+          "ranking": [
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ]
+          ],
+          "retrieval_ms": 16.63,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 974.62,
+          "answer": {
+            "status": "answered",
+            "answer": "DHCP uses UDP. [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "rfc2131-extrait.txt",
+                "document_id": "f64943506ccc4ed49901ce91c1af5b57",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "DHCP uses UDP as its transport protocol."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "dhcp-paraphrase",
+          "ranking": [
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ]
+          ],
+          "retrieval_ms": 18.05,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 1030.2,
+          "answer": {
+            "status": "answered",
+            "answer": "UDP [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "reseaux.txt",
+                "document_id": "7bdcbf50e0a74ffc9eab309f34305e88",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le protocole DHCP utilise UDP pour attribuer automatiquement les adresses IP."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "dns",
+          "ranking": [
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "reseaux.txt",
+              "b1-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ],
+            [
+              "maths.txt",
+              "b2-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ]
+          ],
+          "retrieval_ms": 17.83,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 702.31,
+          "answer": {
+            "status": "answered",
+            "answer": "Le DNS associe les noms de domaine à des adresses IP. [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "reseaux.txt",
+                "document_id": "7bdcbf50e0a74ffc9eab309f34305e88",
+                "passage_id": "b2-1",
+                "page": null,
+                "location": "Ligne 2",
+                "quote": "Le DNS associe les noms de domaine à des adresses IP."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "maths",
+          "ranking": [
+            [
+              "maths.txt",
+              "b2-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "rfc2131-extrait.txt",
+              "b1-1"
+            ]
+          ],
+          "retrieval_ms": 23.01,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0,
+          "generation_ms": 705.99,
+          "answer": {
+            "status": "answered",
+            "answer": "Un triangle équilatéral a trois côtés égaux. [1]",
+            "citations": [
+              {
+                "source": "1",
+                "document": "maths.txt",
+                "document_id": "7841fcf1bbd347d3bfa77b37b8871c07",
+                "passage_id": "b2-1",
+                "page": null,
+                "location": "Ligne 2",
+                "quote": "Un triangle équilatéral a trois côtés de même longueur."
+              }
+            ]
+          },
+          "expected_answer_ok": true,
+          "citations": 1,
+          "correct_citations": 1
+        },
+        {
+          "id": "sans-preuve",
+          "ranking": [
+            [
+              "maths.txt",
+              "b2-1"
+            ],
+            [
+              "maths.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b2-1"
+            ],
+            [
+              "web.txt",
+              "b1-1"
+            ],
+            [
+              "reseaux.txt",
+              "b1-1"
+            ]
+          ],
+          "retrieval_ms": 19.89,
+          "generation_ms": 688.55,
+          "answer": {
+            "status": "insufficient_evidence",
+            "answer": "Les documents importés ne suffisent pas pour répondre.",
+            "citations": []
+          },
+          "expected_answer_ok": true,
+          "citations": 0,
+          "correct_citations": 0
+        }
+      ]
+    },
+    "V3 — Comparaison des affirmations": {
+      "metrics": {
+        "Précision macro": 0.7,
+        "Rappel macro": 0.8,
+        "F1 macro": 0.7333333333333333,
+        "Latence analyse moyenne (ms)": 4962.318
+      },
+      "by_category": {
+        "compatible": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "context_difference": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "contradiction": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666
+        },
+        "insufficient_evidence": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "potentially_outdated": {
+          "precision": 0,
+          "recall": 0.0,
+          "f1": 0
+        }
+      },
+      "cases": [
+        {
+          "id": "udp-tcp",
+          "expected": "contradiction",
+          "predicted": "contradiction",
+          "latency_ms": 675.85,
+          "finding": {
+            "topic": "DHCP protocol transport layer",
+            "category": "contradiction",
+            "explanation": "Les deux affirmations sont incompatibles : le protocole DHCP utilise UDP selon le texte de gauche, alors qu’il utilise TCP selon le texte de droite.",
+            "citations": [
+              {
+                "source": "1",
+                "document": "gauche.txt",
+                "document_id": "2e692e62399a4cbcad90b0c655306a45",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le protocole DHCP utilise UDP."
+              },
+              {
+                "source": "2",
+                "document": "droite.txt",
+                "document_id": "55e2b79b6f57434291688f19de8e4e9a",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le protocole DHCP utilise TCP."
+              }
+            ],
+            "suggested_minutes": 30
+          }
+        },
+        {
+          "id": "compatibilite",
+          "expected": "compatible",
+          "predicted": "compatible",
+          "latency_ms": 4885.71,
+          "finding": {
+            "topic": "DHCP protocol transport",
+            "category": "compatible",
+            "explanation": "Les deux passages affirment que le protocole DHCP utilise le protocole UDP pour le transport des messages.",
+            "citations": [
+              {
+                "source": "1",
+                "document": "gauche.txt",
+                "document_id": "3c9d00638aec41c8ae2c3f1b9a729678",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le protocole DHCP utilise UDP."
+              },
+              {
+                "source": "2",
+                "document": "droite.txt",
+                "document_id": "71c504e335594a389442c7baa94b9ce2",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Les messages DHCP sont transportés sur UDP."
+              }
+            ],
+            "suggested_minutes": null
+          }
+        },
+        {
+          "id": "contextes",
+          "expected": "context_difference",
+          "predicted": "context_difference",
+          "latency_ms": 3450.96,
+          "finding": {
+            "topic": "DHCP usage in IPv4 vs IPv6",
+            "category": "context_difference",
+            "explanation": "The left statement describes IPv4 DHCP using broadcast to reach clients on the local network, while the right statement describes IPv6 DHCPv6 using multicast. They are not contradictory but reflect protocol differences.",
+            "citations": [
+              {
+                "source": "1",
+                "document": "gauche.txt",
+                "document_id": "a6b7b3847968492ab6b6bcb56f5ba451",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "En IPv4 DHCP diffuse sur le réseau local."
+              },
+              {
+                "source": "2",
+                "document": "droite.txt",
+                "document_id": "6b89f3f25c554693afd6b14b8cca4853",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "En IPv6 DHCPv6 utilise le multicast."
+              }
+            ],
+            "suggested_minutes": 30
+          }
+        },
+        {
+          "id": "remplacement",
+          "expected": "potentially_outdated",
+          "predicted": "contradiction",
+          "latency_ms": 8258.46,
+          "finding": {
+            "topic": "Port number for Orion tool",
+            "category": "contradiction",
+            "explanation": "The internal guide version 1 states the port is 9010, whereas the official journal version 2 states the port is 9020, which are incompatible.",
+            "citations": [
+              {
+                "source": "1",
+                "document": "gauche.txt",
+                "document_id": "dc0488e72cee43a580f3217549301726",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le guide interne version 1 indique que l'ancien port de l'outil fictif Orion est 9010."
+              },
+              {
+                "source": "2",
+                "document": "droite.txt",
+                "document_id": "7bfb28e698544cf0a16b43dec5f42b3a",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le journal officiel des versions de l'outil fictif Orion, version 2, remplace explicitement le port 9010 par le port 9020."
+              }
+            ],
+            "suggested_minutes": 30
+          }
+        },
+        {
+          "id": "preuves-insuffisantes",
+          "expected": "insufficient_evidence",
+          "predicted": "insufficient_evidence",
+          "latency_ms": 7540.61,
+          "finding": {
+            "topic": "none",
+            "category": "insufficient_evidence",
+            "explanation": "Les deux passages ne partagent pas de notion commune.",
+            "citations": [
+              {
+                "source": "1",
+                "document": "gauche.txt",
+                "document_id": "fc73ee77c2fb4a6d82fbd251935c4848",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le protocole DHCP utilise UDP."
+              },
+              {
+                "source": "2",
+                "document": "droite.txt",
+                "document_id": "51b15a5e968c46cd93acfa3322d4b035",
+                "passage_id": "b1-1",
+                "page": null,
+                "location": "Ligne 1",
+                "quote": "Le carré de 3 est 9."
+              }
+            ],
+            "suggested_minutes": null
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Configuration privée et journaux
+.env
+.env.*
+!.env.example
+*.log
+
+# Bases locales et fichiers associés
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python et données locales de StudyVerify
+.venv/
+__pycache__/
+.model-cache/
+.studyverify-data/
+
+# Réponses personnelles aux questionnaires
+data/onet/reponses_etudiants.csv
+data/onet/reponses_bac.jsonl

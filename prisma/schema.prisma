@@ -1,0 +1,470 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  ETUDIANT
+}
+
+enum ResourceType {
+  COURS
+  TD
+  TP
+  EXAMEN
+  VIDEO
+  LIEN
+  AUTRE
+}
+
+enum StudySessionStatus {
+  PLANIFIEE
+  TERMINEE
+  ANNULEE
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+model User {
+  id                  Int                  @id @default(autoincrement())
+  nom                 String
+  email               String               @unique
+  photo               String?
+  motDePasse          String
+  role                UserRole             @default(ETUDIANT)
+  actif               Boolean              @default(true)
+  niveau              String?
+  studyProfile        String?
+  studyYear           Int?
+  bacObtained         Boolean?
+  bacTrack            String?
+  bacAverage          Float?
+  bacScore            Float?
+  filiereId           Int?
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  filiere             Filiere?             @relation(fields: [filiereId], references: [id], onDelete: SetNull)
+  sessions            Session[]
+  subjects            SubjectEnrollment[]
+  chapterProgress     ChapterProgress[]
+  availabilities      AvailabilitySlot[]
+  exams               Exam[]
+  studySessions       StudySession[]
+  quizAttempts        QuizAttempt[]
+  orientationAttempts OrientationAttempt[]
+  studyActivities     StudyActivity[]
+  resourcesCreated    Resource[]           @relation("ResourceCreator")
+  conversations       ChatConversation[]
+  aiUsage             AIUsage[]
+  testimonials        Testimonial[]
+  generatedQuizzes    Quiz[]               @relation("GeneratedQuizzes")
+  passwordResetTokens PasswordResetToken[]
+  messagesSent        StudentMessage[]     @relation("MessageSender")
+  messagesReceived   StudentMessage[]     @relation("MessageRecipient")
+
+  @@index([role, actif])
+  @@index([filiereId])
+}
+
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  name      String
+  school    String
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model StudentMessage {
+  id          Int      @id @default(autoincrement())
+  senderId    Int
+  recipientId Int
+  contenu     String
+  readAt      DateTime? @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  sender      User     @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User     @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([senderId, recipientId, createdAt])
+}
+
+model Session {
+  id        String   @id
+  userId    Int
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Filiere {
+  id                 Int                  @id @default(autoincrement())
+  slug               String               @unique
+  nom                String
+  description        String?
+  active             Boolean              @default(true)
+  createdAt          DateTime             @default(now()) @db.Timestamptz(3)
+  users              User[]
+  orientationOptions OrientationOption[]
+  orientationResults OrientationAttempt[] @relation("OrientationResult")
+}
+
+model Subject {
+  id            Int                 @id @default(autoincrement())
+  slug          String              @unique
+  nom           String
+  description   String?
+  couleur       String?
+  active        Boolean             @default(true)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+  chapters      Chapter[]
+  resources     Resource[]
+  quizzes       Quiz[]
+  enrollments   SubjectEnrollment[]
+  studySessions StudySession[]
+  exams         Exam[]
+
+  @@index([active, nom])
+}
+
+model Chapter {
+  id            Int               @id @default(autoincrement())
+  subjectId     Int
+  nom           String
+  description   String?
+  ordre         Int               @default(0)
+  active        Boolean           @default(true)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  subject       Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  resources     Resource[]
+  quizzes       Quiz[]
+  questions     Question[]
+  progress      ChapterProgress[]
+  studySessions StudySession[]
+
+  @@unique([subjectId, ordre])
+  @@index([subjectId, active])
+}
+
+model SubjectEnrollment {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  subjectId Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectId])
+  @@index([subjectId])
+}
+
+model ChapterProgress {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  chapterId     Int
+  progression   Int      @default(0)
+  sessionsCount Int      @default(0)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapter       Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chapterId])
+  @@index([chapterId])
+}
+
+model RevisionDocumentRemoval {
+  key       String   @id
+  removedAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model Resource {
+  id           Int          @id @default(autoincrement())
+  titre        String
+  description  String?
+  type         ResourceType @default(AUTRE)
+  url          String
+  nomFichier   String?
+  mimeType     String?
+  tailleOctets BigInt?
+  contenu      Bytes?
+  resume       String?
+  active       Boolean      @default(true)
+  subjectId    Int?
+  chapterId    Int?
+  createdById  Int?
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  subject      Subject?     @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chapter      Chapter?     @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  createdBy    User?        @relation("ResourceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([subjectId, type])
+  @@index([chapterId])
+}
+
+model Quiz {
+  id          Int           @id @default(autoincrement())
+  titre       String
+  description String?
+  difficulte  String?
+  active      Boolean       @default(true)
+  subjectId   Int
+  chapterId   Int?
+  audienceKey String?
+  generatedForId Int?
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+  subject     Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  chapter     Chapter?      @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  generatedFor User?        @relation("GeneratedQuizzes", fields: [generatedForId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  attempts    QuizAttempt[]
+
+  @@index([subjectId, active])
+  @@index([chapterId])
+  @@index([audienceKey, generatedForId])
+  @@unique([generatedForId, chapterId, audienceKey])
+}
+
+model Question {
+  id          Int          @id @default(autoincrement())
+  quizId      Int
+  chapterId   Int?
+  enonce      String
+  explication String?
+  indice      String?
+  ordre       Int          @default(0)
+  quiz        Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  chapter     Chapter?     @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  options     QuizOption[]
+  answers     QuizAnswer[]
+
+  @@unique([quizId, ordre])
+  @@index([chapterId])
+}
+
+model QuizOption {
+  id         Int          @id @default(autoincrement())
+  questionId Int
+  texte      String
+  correcte   Boolean      @default(false)
+  ordre      Int          @default(0)
+  question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedBy QuizAnswer[]
+
+  @@unique([questionId, ordre])
+}
+
+model QuizAttempt {
+  id          Int          @id @default(autoincrement())
+  userId      Int
+  quizId      Int
+  score       Float?
+  startedAt   DateTime     @default(now()) @db.Timestamptz(3)
+  completedAt DateTime?    @db.Timestamptz(3)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz        Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers     QuizAnswer[]
+
+  @@index([userId, startedAt])
+  @@index([quizId])
+}
+
+model QuizAnswer {
+  id               Int         @id @default(autoincrement())
+  attemptId        Int
+  questionId       Int
+  selectedOptionId Int?
+  correct          Boolean?
+  answeredAt       DateTime    @default(now()) @db.Timestamptz(3)
+  attempt          QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question         Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption   QuizOption? @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+}
+
+model AvailabilitySlot {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  jourSemaine Int
+  heureDebut  String
+  heureFin    String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jourSemaine, heureDebut])
+  @@index([userId, jourSemaine])
+}
+
+model Exam {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  subjectId   Int?
+  titre       String
+  date        DateTime @db.Timestamptz(3)
+  coefficient Float    @default(1)
+  difficulte  String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject     Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([subjectId])
+}
+
+model StudySession {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  subjectId Int?
+  chapterId Int?
+  titre     String
+  debut     DateTime           @db.Timestamptz(3)
+  fin       DateTime           @db.Timestamptz(3)
+  status    StudySessionStatus @default(PLANIFIEE)
+  notes     String?
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject?           @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chapter   Chapter?           @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+
+  @@index([userId, debut])
+  @@index([subjectId])
+}
+
+model StudyActivity {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  kind            String
+  sourceKey       String
+  subjectSlug     String
+  chapterName     String?
+  quizResults     Json?
+  score           Int?
+  points          Int      @default(0)
+  durationMinutes Int      @default(0)
+  completedAt     DateTime @default(now()) @db.Timestamptz(3)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, completedAt])
+}
+
+model OrientationQuestion {
+  id      Int                 @id @default(autoincrement())
+  enonce  String
+  ordre   Int                 @unique
+  active  Boolean             @default(true)
+  options OrientationOption[]
+  answers OrientationAnswer[]
+}
+
+model OrientationOption {
+  id         Int                 @id @default(autoincrement())
+  questionId Int
+  filiereId  Int
+  texte      String
+  ordre      Int                 @default(0)
+  question   OrientationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  filiere    Filiere             @relation(fields: [filiereId], references: [id], onDelete: Cascade)
+  answers    OrientationAnswer[]
+
+  @@unique([questionId, ordre])
+  @@index([filiereId])
+}
+
+model OrientationAttempt {
+  id          Int                 @id @default(autoincrement())
+  userId      Int
+  filiereId   Int?
+  startedAt   DateTime            @default(now()) @db.Timestamptz(3)
+  completedAt DateTime?           @db.Timestamptz(3)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  filiere     Filiere?            @relation("OrientationResult", fields: [filiereId], references: [id], onDelete: SetNull)
+  answers     OrientationAnswer[]
+
+  @@index([userId, startedAt])
+  @@index([filiereId])
+}
+
+model OrientationAnswer {
+  id         Int                 @id @default(autoincrement())
+  attemptId  Int
+  questionId Int
+  optionId   Int
+  attempt    OrientationAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question   OrientationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  option     OrientationOption   @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([optionId])
+}
+
+model ChatConversation {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  titre     String?
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+  aiUsage   AIUsage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id             Int              @id @default(autoincrement())
+  conversationId Int
+  role           ChatRole
+  contenu        String
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model AIUsage {
+  id             Int               @id @default(autoincrement())
+  userId         Int?
+  conversationId Int?
+  type           String
+  tokens         Int               @default(0)
+  status         String            @default("success")
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  user           User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  conversation   ChatConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}

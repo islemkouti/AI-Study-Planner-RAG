@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Le thème clair/sombre est géré par ThemeProvider (classe "dark"),
+   pas par le réglage du système : on retire donc prefers-color-scheme. */
+body {
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.password-with-toggle::-ms-reveal { display: none; }

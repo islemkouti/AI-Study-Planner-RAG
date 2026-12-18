@@ -1,0 +1,24 @@
+{
+  "provenance": "Petit corpus de démonstration. Le passage RFC 2131 est une citation publique. Les autres textes et les paires sont synthétiques, avec des erreurs intentionnelles.",
+  "sources": {"rfc2131-extrait.txt": {"type":"public", "url":"https://www.rfc-editor.org/rfc/rfc2131.html#section-4.1", "section":"4.1"}},
+  "documents": {
+    "reseaux.txt": "Le protocole DHCP utilise UDP pour attribuer automatiquement les adresses IP.\nLe DNS associe les noms de domaine à des adresses IP.",
+    "maths.txt": "La dérivée de x² est 2x.\nUn triangle équilatéral a trois côtés de même longueur.",
+    "web.txt": "HTTP est un protocole d'échange entre serveur et client web.",
+    "rfc2131-extrait.txt": "DHCP uses UDP as its transport protocol."
+  },
+  "questions": [
+    {"id":"dhcp","question":"Quel protocole de transport DHCP utilise-t-il ?","passages":[["reseaux.txt","b1-1"],["rfc2131-extrait.txt","b1-1"]],"answer_terms":["udp"]},
+    {"id":"dhcp-paraphrase","question":"Quel transport est employé pour la configuration automatique des adresses IP ?","passages":[["reseaux.txt","b1-1"],["rfc2131-extrait.txt","b1-1"]],"answer_terms":["udp"]},
+    {"id":"dns","question":"Quel service associe les noms de domaine à des adresses IP ?","passages":[["reseaux.txt","b2-1"]],"answer_terms":["dns"]},
+    {"id":"maths","question":"Combien de côtés égaux compte un triangle équilatéral ?","passages":[["maths.txt","b2-1"]],"answer_terms":["trois"]},
+    {"id":"sans-preuve","question":"Quelle est la capitale de la Tunisie ?","passages":[],"answer_terms":[]}
+  ],
+  "comparisons": [
+    {"id":"udp-tcp","category":"contradiction","left":"Le protocole DHCP utilise UDP.","right":"Le protocole DHCP utilise TCP."},
+    {"id":"compatibilite","category":"compatible","left":"Le protocole DHCP utilise UDP.","right":"Les messages DHCP sont transportés sur UDP."},
+    {"id":"contextes","category":"context_difference","left":"En IPv4 DHCP diffuse sur le réseau local.","right":"En IPv6 DHCPv6 utilise le multicast."},
+    {"id":"remplacement","category":"potentially_outdated","left":"Le guide interne version 1 indique que l'ancien port de l'outil fictif Orion est 9010.","right":"Le journal officiel des versions de l'outil fictif Orion, version 2, remplace explicitement le port 9010 par le port 9020."},
+    {"id":"preuves-insuffisantes","category":"insufficient_evidence","left":"Le protocole DHCP utilise UDP.","right":"Le carré de 3 est 9."}
+  ]
+}
