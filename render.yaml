@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: studyverify-backend
+    runtime: python
+    region: frankfurt
+    plan: free
+    branch: main
+    rootDir: rag_backend
+    buildCommand: >-
+      python -m pip install --index-url https://download.pytorch.org/whl/cpu torch &&
+      python -m pip install -r requirements.txt
+    startCommand: >-
+      test -n "$STUDYVERIFY_INTERNAL_TOKEN" &&
+      test -n "$GROQ_API_KEY" &&
+      exec python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.11"
+      - key: STUDYVERIFY_INTERNAL_TOKEN
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: STUDYVERIFY_LLM_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: OMP_NUM_THREADS
+        value: "1"
