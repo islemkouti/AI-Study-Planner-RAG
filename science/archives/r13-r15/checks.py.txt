@@ -1,0 +1,63 @@
+import inspect,unittest,tempfile,threading,urllib.request,contextlib,io
+import review as r
+from stats import compute,mcnemar,holm
+from analyse import *
+class Checks(unittest.TestCase):
+    def test_history(self):
+        integrity()
+        self.assertEqual(len(Q),70)
+        self.assertTrue(all(q['split'].lower()=='dev' for q in qs))
+        self.assertEqual(len(table(OLD/'review_private.csv')),644)
+    def test_pairs(self):
+        self.assertEqual(len(set(q['question_group_id'] for q in qs)),13)
+        pairs=[q for q in qs if q['paraphrase_of']]
+        self.assertEqual(len(pairs),10)
+        for q in pairs:self.assertEqual(q['question_group_id'],Q[q['paraphrase_of']]['question_group_id'])
+    def test_numbers(self):
+        self.assertEqual(mcnemar(0,0),1)
+        self.assertEqual(mcnemar(0,4),.125)
+        self.assertEqual(holm([.5,.01,.05]),[.5,.03,.1])
+    def test_repeat(self):
+        rows=load('rows.json')
+        self.assertEqual(len(set((x['id'],x['model']) for x in rows)),700)
+        self.assertEqual(compute(rows),load('stats.json'))
+    def test_budget(self):
+        self.assertEqual(conf()['guard_sha'],sha(Path('study.py').read_bytes()))
+        self.assertEqual(conf()['ids'],pilot())
+        self.assertEqual([l.split()[1] for l in Path('calls.log').read_text().splitlines()],pilot())
+        self.assertTrue(all(load(Path('p3')/(id+'.json'))['complete'] for id in pilot()))
+    def test_guard(self):
+        for f in (signal_guard,inference,guard):
+            self.assertFalse(set(f.__code__.co_names)&{'Q','qs','hist','gold','evidence','answer_mode','category','expected_answer'})
+        a=dict(action='answer',text='apple',citations=['S1'])
+        def run(x,v):return signal_guard(x,'fruit',{'S1':'apple'},{'S1':v},conf()['thresholds'])[0]['action']
+        self.assertEqual(run(a,.6),'answer')
+        for x in (dict(a,text='apple 45'),dict(a,text='orange'),dict(a,citations=['S9'])):self.assertEqual(run(x,.6),'abstain')
+        self.assertEqual(run(a,.2),'abstain')
+    def test_counts(self):
+        for v in load('global.json'):
+            self.assertEqual((v['n'],v['n_f1'],v['n_coverage']),(70,53,0 if v['model']=='B0' else 50))
+    def test_review(self):
+        items,meta=r.queue()
+        self.assertEqual(len(meta),44)
+        self.assertFalse(any('model' in x or 'exactitude' in x for x in items))
+    def test_local(self):
+        with tempfile.NamedTemporaryFile(dir=HOME,delete_on_close=False) as d, r.HTTPServer(('127.0.0.1',0),r.Handler) as server:
+            r.host='127.0.0.1:'+str(server.server_port);base='http://'+r.host
+            r.log=Path(d.name);r.items=[dict(code='demo')];r.meta={'demo':('fiction','test')}
+            t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
+            client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            try:
+                def send(score,origin=base):
+                    obj=dict(code='demo',exactitude=score,soutien='NA',action='correcte',erreur='aucune',notes='')
+                    with client.open(urllib.request.Request(base+'/save',r.json.dumps(obj).encode(),{'Origin':origin,'Content-Type':'application/json'})) as resp:return resp.status
+                with self.assertRaises(urllib.error.HTTPError):send('1','http://example.invalid')
+                with self.assertRaises(urllib.error.HTTPError):send('4')
+                self.assertFalse(r.log.stat().st_size)
+                for x in ('1','2'):self.assertEqual(send(x),200)
+                with client.open(base+'/data') as f:self.assertEqual(r.json.load(f)[1]['demo']['exactitude'],'2')
+                self.assertEqual(len(r.log.read_text().splitlines()),2)
+                with contextlib.redirect_stdout(io.StringIO()) as out:r.metrics(r.meta,r.history(r.log))
+                self.assertIn('2',out.getvalue())
+            finally:server.shutdown();t.join()
+if __name__=='__main__':unittest.main()

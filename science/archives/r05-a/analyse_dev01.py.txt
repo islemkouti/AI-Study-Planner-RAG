@@ -1,0 +1,130 @@
+"""Contrôles et analyse postérieurs à la mesure. Aucun chargement de modèle génératif."""
+import json,statistics,collections,math,html
+from pathlib import Path
+from tokenizers import Tokenizer
+import individual as i
+from individual import e,require
+from app.ingestion import extract_document
+
+root=e.HERE/'run-dev-01'
+read=lambda p:json.loads(p.read_bytes())
+data=read(root/'results.json')
+meta=data['metadata']
+pin=i.ZIP.with_suffix('.zip.sha256').read_text().split()[0]
+qs,sm,receipt=i.unpack(i.ZIP.read_bytes(),pin,i.anchor())
+require(meta['freeze']==receipt and meta['authorization']['subject']==pin)
+require(meta['model']==e.MODEL and meta['options']==e.OPTIONS and meta['digest']==e.DIGEST)
+require(meta['monitor_sha256']==e.sha((e.HERE/'measure.py').read_bytes()))
+questions={q['question_id']:q for q in qs}
+parts=e.HERE/'run-dev-01.parts'
+raw=[read(p) for p in sorted(parts.glob('*.json'))]
+require(len(raw)==280 and {(r['id'],r['mode']) for r in raw}=={(qid,b) for qid in questions for b in e.MODES})
+require(all(r['archive']==pin and read(parts/(r['id']+'-'+r['mode']+'.json'))==r for r in raw))
+require(sorted(raw,key=lambda r:r['utc'])==sorted(data['rows']+read(root/'incidents.json'),key=lambda r:r['utc']))
+rows=data['rows']
+require(len(rows)+meta['technical_errors']==280)
+engine=e.Engine.__new__(e.Engine)
+engine.by_id={}
+engine.keys={}
+tok=Tokenizer.from_file(str(Path(read(e.EXP/'r03-embeddings/model_metadata.json')['path'])/'tokenizer.json'))
+tok.no_padding()
+tok.no_truncation()
+lengths={}
+prefix={}
+for doc,suffix,content in e.documents(sm):
+    for p in extract_document(content,doc+suffix).passages:
+        key=doc+'/'+p.id
+        unit=p.page or int(p.location.split()[-1])
+        engine.keys.setdefault((doc,p.page is not None,unit),[]).append(key)
+        engine.by_id[key]=p.text
+        enc=tok.encode(p.text)
+        lengths[key]=len(enc.ids)
+        prefix[key]=p.text[:enc.offsets[126][1]] if len(enc.ids)>128 else p.text
+require(len(lengths)==meta['passages'])
+norm=lambda s:' '.join(s.split())
+evstats=collections.Counter()
+unmapped=[]
+for q in qs:
+    for ev in q['evidence']:
+        matches=engine.gold({'evidence':[ev]})
+        if not matches:
+            evstats['non_alignee']+=1
+            keys=engine.keys[(ev['document_id'],ev['page'] is not None,ev['page'] or ev['line'])]
+            joined=''
+            for key in keys:
+                t=norm(engine.by_id[key])
+                overlap=max((j for j in range(1,min(120,len(t),len(joined))+1) if joined.endswith(t[:j])),default=0)
+                joined+=t[overlap:]
+            unmapped.append(dict(id=q['question_id'],start=ev['start'],end=ev['end'],across=norm(ev['quote']) in joined))
+        elif any(norm(ev['quote']) in norm(prefix[k]) for k in matches[0]):
+            evstats['visible_dans_prefixe']+=1
+        else: evstats['hors_prefixe_integral']+=1
+require(sum(evstats.values())==71)
+for r in raw:
+    q=questions[r['id']]
+    require(len(r['hits']) in (range(6) if r['mode']=='B2' else [0 if r['mode']=='B0' else 5]) and set(r['hits'])<=set(lengths))
+    if r['error']: continue
+    spans=engine.gold(q)
+    checks=e.score(q,r['mode'],r['hits'],spans,r['prediction'])
+    require(all(r['metrics'][k]==v for k,v in checks.items()))
+    require(r['metrics']['input_tokens']<3584 and r['metrics']['output_tokens']<=512)
+
+def summary(group):
+    def avg(k):
+        values=[r['metrics'][k] for r in group if r['metrics'].get(k)!=None]
+        return statistics.mean(values) if values else None
+    def count(f):
+        return sum(bool(f(r)) for r in group)
+    def ratio(n,d):
+        return n/d if d else None
+    ans=[r for r in group if r['answer_mode'] in ('grounded','extractive')]
+    clar=[r for r in group if r['answer_mode']=='clarify']
+    ret=[r for r in group if 'recall@5' in r['metrics']]
+    sort=sorted(r['metrics']['latency_ms'] for r in group)
+    pos=count(lambda r:r['metrics']['should_abstain'])
+    pred=count(lambda r:r['metrics']['abstained'])
+    tp=count(lambda r:r['metrics']['should_abstain'] and r['metrics']['abstained'])
+    d=dict(n=len(group),n_answer=len(ans),n_rank=len(ret),n_clarify=len(clar),
+           clarify_correct=sum(r['metrics']['action_correct'] for r in clar),
+           abstain_tp=tp,abstain_fp=pred-tp,abstain_fn=pos-tp,
+           abstention_precision=ratio(tp,pred),abstention_recall=ratio(tp,pos),abstention_f1=ratio(2*tp,pos+pred),
+           p50_ms=sort[math.ceil(.5*len(sort))-1] if sort else None,p95_ms=sort[math.ceil(.95*len(sort))-1] if sort else None,
+           no_hit=sum(r['metrics']['recall@5']==0 for r in ret),
+           hit_zero_f1=sum(r['metrics']['recall@5']>0 and r['metrics']['f1']==0 for r in ret),
+           no_citation=sum(not r['prediction']['citations'] for r in ret),
+           invalid_ref=count(lambda r:set(r['prediction']['citations'])-{'S'+str(j) for j in range(1,len(r['hits'])+1)}),
+           unmapped=count(lambda r:r['mapping']=='unmapped'))
+    for k in ('recall@1','recall@3','recall@5','precision@1','precision@3','precision@5','rr@5','ndcg@5',
+              'em','f1','citation_accuracy','citation_coverage','action_correct','latency_ms','input_tokens','output_tokens'):
+        d[k]=avg(k)
+    return d
+def subset(b,group=rows):
+    return [r for r in group if r['mode']==b]
+stats={b:summary(subset(b)) for b in e.MODES}
+groups=[]
+for dim in ('category','language','difficulty','answer_mode'):
+    for val in sorted({q[dim] for q in qs}):
+        for b in e.MODES:
+            group=[r for r in subset(b,raw) if r[dim]==val]
+            groups.append(dict(dimension=dim,value=val,baseline=b,attempts=len(group),
+                               **summary([r for r in group if not r['error']])))
+def diagnostic(r):
+    m=r['metrics']
+    return dict(id=r['id'],mode=r['mode'],technical=r['error'],mapping=r['mapping'],
+        expected=r['answer_mode'],action=r['prediction']['action'] if r['prediction'] else None,
+        action_error=m.get('action_correct')==0,miss=m.get('recall@5')==0,
+        zero_f1=m.get('f1')==0,citation_miss=m.get('citation_coverage')==0)
+checks=dict(attempts=len(raw),valid=len(rows),errors=dict(collections.Counter(r['error'] for r in raw if r['error'])),
+            chunks=len(lengths),over128=sum(n>128 for n in lengths.values()),evidence=dict(evstats),
+            max_input=max(r['metrics']['input_tokens'] for r in rows),max_output=max(r['metrics']['output_tokens'] for r in rows),
+            min_free_mib=min(r['ram'][0] for r in raw),start_completed=min(r['utc'] for r in raw),last=max(r['utc'] for r in raw),
+            token_totals={k:sum(r['metrics'][k] for r in rows) for k in ('input_tokens','output_tokens')})
+checks['unmapped']=unmapped
+print(json.dumps(checks))
+for b,d in stats.items(): print(b,json.dumps({k:round(v,4) if isinstance(v,float) else v for k,v in d.items()}))
+out=root/'analyse'
+out.mkdir()
+e.write_csv(out/'segments.csv',groups)
+e.write_csv(out/'diagnostic.csv',[diagnostic(r) for r in raw])
+e.dump(out/'controle.json',checks)
+e.dump(out/'comparatif.json',stats)

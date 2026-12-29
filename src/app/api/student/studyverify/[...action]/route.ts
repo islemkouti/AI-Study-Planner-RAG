@@ -20,7 +20,7 @@ async function proxy(request: Request, context: Context) {
   const document = /^documents\/[a-f0-9]{32}$/.test(route);
   const allowed = request.method === "GET" ? ["workspace", "documents", "results"].includes(route) || document
     : request.method === "DELETE" ? document
-    : ["upload", "ask", "analyze"].includes(route);
+    : ["upload", "ask", "analyze", "profile"].includes(route);
   if (!allowed) return NextResponse.json({ detail: "Opération inconnue." }, { status: 404 });
 
   const token = process.env.STUDYVERIFY_INTERNAL_TOKEN;

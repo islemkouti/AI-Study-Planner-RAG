@@ -1,0 +1,72 @@
+from study import *
+def inference(name,raw,question,sources,sims,c):
+    if name.endswith('+G'):return signal_guard(raw,question,sources,sims,c['thresholds'])
+    return guard(raw,sources),inspect_output(raw,sources)
+def setup():
+    import faiss
+    ch,g=stage()
+    ix=faiss.read_index(str(PRE/'C0/index.faiss'))
+    M=ix.reconstruct_n(0,ix.ntotal)
+    scores=np.load(R9/'queries.npy')@M.T
+    return ch,g,{id:dict(zip(ch,map(float,row))) for id,row in zip(Q,scores)}
+def item(id,setupdata):
+    ch,g,sc=setupdata
+    keys,s=inputs(id,'CT1',ch,g)
+    require(filter_sources(s)==s)
+    return keys,s,{'S'+str(n):sc[id][k] for n,k in enumerate(keys,1)}
+def predict(name,id,setupdata,c):
+    ch,g,_=setupdata
+    hits,s,sim=item(id,setupdata)
+    path=OLD/'qa'/('CT1-P1-'+id+'.json') if name.startswith('P1') else Path('p3')/(id+'.json')
+    raw=load(path)
+    o,reasons=inference(name,raw['prediction'],Q[id]['question'],s,sim,c)
+    m=e.score(Q[id],'B3',hits,g.gold(Q[id]),o)
+    return dict(id=id,name=name,action=o['action'],action_ok=m['action_correct'],abstain=m['abstained'],
+        issues=inspect_output(o,s),reasons=reasons,f1=m.get('f1'),accuracy=m.get('citation_accuracy'),coverage=m.get('citation_coverage'),
+        sim_max=max(sim.values()),sim_cited=max((sim[x] for x in o['citations']),default=None))
+def stats(rows):
+    avg=lambda k:average([x[k] for x in rows if x[k]!=None]) or 0
+    tp=sum(r['abstain'] for r in rows if Q[r['id']]['answer_mode']=='abstain')
+    fp=sum(r['abstain'] for r in rows if r['f1']!=None)
+    return dict(name=rows[0]['name'],tp=tp,fp=fp,errors=sum(bool(r['issues']) for r in rows),
+        action=avg('action_ok'),f1=avg('f1'),accuracy=avg('accuracy'),coverage=avg('coverage'),
+        score=.4*avg('f1')+.3*avg('action_ok')+.3*avg('coverage'))
+def main():
+    integrity();c=conf()
+    require(c['guard_sha']==sha(Path('study.py').read_bytes()) and e.preflight()==model['revision'])
+    data=setup()
+    Path('p3').mkdir(exist_ok=True)
+    def run(id):
+        _,s,_=item(id,data)
+        p=Path('p3')/(id+'.json')
+        if not p.exists():
+            with open('calls.log','a+',encoding='utf8') as f:
+                f.seek(0);require(len(f.readlines())<120);f.write(now()+' '+id+'\n')
+        obj=call(p,c['prompt'],payload(Q[id]['question'],s),e.SCHEMA)
+        require(obj.get('complete',True))
+    for j,id in enumerate(c['ids']):
+        run(id);print(j+1,ram(),flush=True)
+    results=[];allrows=[]
+    for name in ['P1+G','P3','P3+G','P1','P0']:
+        if name=='P0':
+            from copy import deepcopy
+            group=[]
+            for id in c['ids']:
+                hits,s,_=item(id,data)
+                r=load(OLD/'qa'/('CT1-P0-'+id+'.json'))['prediction']
+                m=e.score(Q[id],'B3',hits,data[1].gold(Q[id]),r)
+                group.append(dict(name=name,id=id,action=r['action'],action_ok=m['action_correct'],abstain=m['abstained'],f1=m.get('f1'),
+                 issues=inspect_output(r,s),accuracy=m.get('citation_accuracy'),coverage=m.get('citation_coverage')))
+        else:group=[predict(name,id,data,c) for id in c['ids']]
+        results.append(stats(group));allrows+=group
+    csv('pilot.csv',results);dump('pilot_details.json',allrows)
+    qualified=[r for r in results[:3] if r['tp']==6 and not r['errors'] and r['fp']<=4 and r['accuracy']>=.4 and r['coverage']>=.3]
+    winner=max(qualified,key=lambda x:x['score'])['name'] if qualified else None
+    dump('decision.json',dict(winner=winner))
+    print(results,winner,flush=True)
+    if winner:
+        if winner.startswith('P3'):
+            for id in Q:
+                if id not in c['ids']:run(id)
+        dump('candidate.json',[predict(winner,id,data,c) for id in Q])
+if __name__=='__main__':main()

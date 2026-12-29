@@ -128,7 +128,7 @@ export default function AuthPage({ mode, googleAction, onModeChange, onAuth }: {
           <div className="relative mb-6"><div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div><div className="relative flex justify-center"><span className="bg-white px-3 text-xs text-slate-400 font-medium">ou par email</span></div></div>
           <div className="space-y-4">
             {mode === "signup" && <Input label="Nom complet" placeholder="Votre nom complet" value={name} onChange={setName} />}
-            <Input label="Adresse email" type="email" placeholder="nom@exemple.com" value={email} onChange={setEmail} />
+            <Input label="Adresse email" type="email" placeholder="demo@example.com" value={email} onChange={setEmail} />
             <div><div className="flex items-center justify-between mb-1.5"><label htmlFor="auth-password" className="block text-sm font-semibold text-slate-700">Mot de passe</label>{mode === "login" && <button type="button" onClick={() => { setForgotEmail(email); setForgotMessage(""); setForgotError(""); setResetPreviewUrl(""); setForgotOpen(true); }} className="text-xs text-indigo-600 font-medium hover:text-indigo-700">Mot de passe oublié ?</button>}</div>
               <div className="relative"><input id="auth-password" type={showPassword ? "text" : "password"} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} className="password-with-toggle w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-11 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all" />
                 <button type="button" onClick={() => setShowPassword(visible => !visible)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-controls="auth-password" className="absolute inset-y-0 right-0 z-10 flex cursor-pointer items-center rounded-r-xl px-3 text-slate-500 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-indigo-600">{showPassword ? <Eye size={18} /> : <EyeOff size={18} />}</button></div>
@@ -148,7 +148,7 @@ export default function AuthPage({ mode, googleAction, onModeChange, onAuth }: {
         <form onSubmit={requestPasswordReset} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
           <h2 id="forgot-password-title" className="text-xl font-bold text-slate-900">Réinitialiser le mot de passe</h2>
           <p className="mt-2 mb-5 text-sm leading-6 text-slate-500">Saisissez l’adresse email de votre compte. Nous vous enverrons un lien sécurisé valable 30 minutes.</p>
-          <Input label="Adresse email" type="email" placeholder="nom@exemple.com" value={forgotEmail} onChange={setForgotEmail} />
+          <Input label="Adresse email" type="email" placeholder="demo@example.com" value={forgotEmail} onChange={setForgotEmail} />
           {forgotMessage && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{forgotMessage}</p>}
           {resetPreviewUrl && <a href={resetPreviewUrl} className="mt-3 block break-all text-sm font-semibold text-indigo-600 underline">Ouvrir le lien de test local</a>}
           {forgotError && <p role="alert" className="mt-4 text-sm text-red-600">{forgotError}</p>}

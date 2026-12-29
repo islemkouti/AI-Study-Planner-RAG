@@ -1,0 +1,82 @@
+from common import *
+import random
+data=units()
+ch=chunks(data,'C0')
+diag=[];proofs=[];grid=[];mapping=[];groups=[]
+for q in qs:
+    id=q['question_id']
+    r=hist[id,'B3']
+    hits=r['hits']
+    frac=[];cut=[];split=[];ranks=[]
+    for j,v in enumerate(q['evidence'],1):
+        relevant=[k for k,x in ch.items() if intersects(x,v)]
+        whole=[k for k in relevant if coverage(v,[ch[k]])==1]
+        seen=[k for k in whole if coverage(v,[ch[k]],'visible')==1]
+        f=coverage(v,[ch[h] for h in hits])
+        frac.append(f)
+        first=next((ix for ix,h in enumerate(hits,1) if h in relevant and coverage(v,[ch[h]])>0),None)
+        ranks.append(first)
+        if not whole:split.append(j)
+        elif not seen:cut.append(j)
+        proofs.append(dict(id=id,proof=j,start=v['start'],end=v['end'],whole=len(whole),visible=len(seen),
+            split=not whole,cut=bool(whole and not seen),first=first,coverage=f,
+            visible_union=coverage(v,[ch[h] for h in hits],'visible'),hits=' '.join(h for h in hits if h in relevant)))
+    if frac:
+        abstain=bool(r['metrics']['abstained'])
+        hit=r['metrics'].get('recall@5',0)>0
+        zero=hit and not abstain and r['metrics']['f1']==0
+        miss=r['metrics'].get('recall@5')==0
+        causes=[];advice=[]
+        if max(frac)==0:
+            causes.append('Aucune preuve de référence au top 5')
+            advice.append('Comparer rangs B1/B2 et fusion')
+        elif min(frac)<1:
+            causes.append('Couverture incomplète')
+            advice.append('Tester voisinage et réunion des intervalles')
+        else:
+            causes.append('Toutes les preuves au top 5')
+            advice.append('Contrôler exploitation et bruit')
+        if not any(x==1 for x in ranks) and any(ranks):causes.append('Premier recouvrement après le rang 1')
+        if cut:
+            causes.append('Citation hors préfixe intégral MiniLM')
+            advice.append('Tester découpage tokenisé')
+        if split:
+            causes.append('Citation à cheval sur plusieurs passages')
+            advice.append('Évaluer les intervalles cumulés')
+        if abstain:
+            causes.append('Abstention à tort')
+            advice.append('Revoir suffisance, prompt et génération à contexte fixé')
+        if zero:
+            causes.append('Réponse sans recouvrement lexical')
+            advice.append('Distinguer reformulation et erreur par revue humaine')
+        diag.append(dict(id=id,language=q['language'],contract=q['answer_mode'],abstain=abstain,hit=hit,zero=zero,miss=miss,
+            split=str(split),cut=str(cut),first=str(ranks),fractions=str([round(f,4) for f in frac]),full=min(frac)==1,
+            f1=r['metrics']['f1'],trace=' | '.join(causes),certainty='Observations confirmées, attribution causale indéterminée',
+            recommendation=' | '.join(advice),b1=hist[id,'B1']['metrics'].get('recall@5'),b2=hist[id,'B2']['metrics'].get('recall@5'),
+            b3=r['metrics'].get('recall@5'),hits=' '.join(hits)))
+    for mode in e.MODES:
+        row=hist[id,mode]
+        pred=row['prediction']
+        grid.append(dict(id=id,question=q['question'],reference=q['expected_answer'],expected=q['answer_mode'],
+            preuves=json.dumps(q['evidence'],ensure_ascii=False),action=pred['action'],prediction=pred['text'],
+            citations=' '.join(pred['citations']),contexte=json.dumps({'S'+str(n):text(data,ch[h]) for n,h in enumerate(row['hits'],1)},ensure_ascii=False),
+            exactitude='',soutien='',decision='',notes='',mode=mode))
+require(len(diag)==53 and sum(d['abstain'] for d in diag)==23 and sum(d['abstain'] and d['hit'] for d in diag)==19)
+require(sum(d['zero'] for d in diag)==2 and sum(x['cut'] for x in proofs)==9 and sum(x['split'] for x in proofs)==3)
+random.Random(42).shuffle(grid)
+for j,row in enumerate(grid,1):
+    row['code']=f'V{j:03}'
+    mapping.append(dict(code=row['code'],mode=row.pop('mode')))
+for field in ['language','contract','cross']:
+    for d in diag:d['cross']=d['language']+'-'+d['contract']
+    for val in sorted({r[field] for r in diag}):
+        g=[r for r in diag if r[field]==val]
+        groups.append(dict(group=val,n=len(g),abstain=sum(x['abstain'] for x in g),full=sum(x['full'] for x in g),f1=statistics.mean(x['f1'] for x in g)))
+csv('diagnostic.csv',diag);csv('preuves.csv',proofs);csv('segments.csv',groups)
+csv('revue_privee.csv',grid);csv('cle_privee.csv',mapping)
+dump('diagnostic.json',diag)
+print(groups)
+for k in ('miss','zero','abstain'):
+    print(k,[x['id'] for x in diag if x[k]])
+print('cut',[x['id'] for x in proofs if x['cut']])
+print(collections.Counter((x['hit'],x['full'],x['miss']) for x in diag if x['abstain']))

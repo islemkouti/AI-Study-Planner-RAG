@@ -1,0 +1,39 @@
+from base import *
+from datetime import datetime,timezone
+def now():return datetime.now(timezone.utc).isoformat()
+def main():
+    verify_all()
+    sel=load('selection.json')
+    require(sel['rank_sha']==sha(Path('rank.json').read_bytes()) and signature()==load('registration.json')['protocol_sha'])
+    require(sel['c']=='C0' and sel['tasks']==['D10'])
+    require(old['metadata']['system']==e.SYSTEM and old['metadata']['schema']==e.SCHEMA)
+    require(e.preflight()==model['revision'])
+    dest=Path('generation')
+    dest.mkdir(exist_ok=True)
+    ch,engine=source('C0',units())
+    ranks={r['id']:r for r in load('rank.json') if r['c']=='C0' and r['variant']=='D10'}
+    conf=dict(archive=pin,rank=sel['rank_sha'],model=e.DIGEST,options=e.OPTIONS,prompt=sha(e.SYSTEM.encode()),variant='C0-D10',warmup=False)
+    if not (dest/'config.json').exists():
+        dump(dest/'config.json',dict(conf=conf,start=now(),loaded=any(x.get('digest')==e.DIGEST for x in e.local('ps').get('models',[])),ram=ram()))
+    require(load(dest/'config.json')['conf']==conf)
+    for j,q in enumerate(qs,1):
+        id=q['question_id'];r=ranks[id];hits=r['hits'][:5];path=dest/(id+'.json')
+        if path.exists():
+            require(load(path)['hits']==hits)
+            continue
+        mem()
+        inputs={'S'+str(n):engine.by_id[k] for n,k in enumerate(hits,1)}
+        require(len(inputs)==5)
+        before=ram();cpu0=utilization();start=now()
+        t=time.perf_counter()
+        pred,inp,out=e.generate(q['question'],inputs,True)
+        ms=(time.perf_counter()-t)*1000
+        loadcpu=cpu(cpu0,utilization())
+        metrics=e.score(q,'B3',hits,engine.gold(q),pred)
+        metrics.update(generation_ms=ms,input_tokens=inp,output_tokens=out,retrieval_ms=r['ms'],latency_ms=ms+r['ms'])
+        tmp=path.with_suffix('.tmp')
+        dump(tmp,dict(id=id,mode='D10',hits=hits,prediction=pred,metrics=metrics,ram_before=before,ram=ram(),
+                      cpu=loadcpu,start=start,end=now()))
+        tmp.rename(path)
+        if j==1 or j%10==0:print(j,ram(),flush=True)
+if __name__=='__main__':main()

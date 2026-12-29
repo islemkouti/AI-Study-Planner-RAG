@@ -1,0 +1,10 @@
+﻿mode,expected,answer,abstain,clarify,invalid
+B0,answer,0,21,1,0
+B0,abstain,0,6,0,0
+B0,clarify,0,1,1,0
+B1,answer,7,15,0,0
+B1,abstain,0,6,0,0
+B1,clarify,0,2,0,0
+B3,answer,8,14,0,0
+B3,abstain,0,6,0,0
+B3,clarify,0,2,0,0

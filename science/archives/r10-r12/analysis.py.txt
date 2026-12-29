@@ -1,0 +1,51 @@
+from evaluate_pack import *
+def main():
+    stats=load('summary.json');sel=load('selection.json');k=sel['context']
+    ch,g=stage();ctx=load('contexts.json')
+    groups=collections.defaultdict(list)
+    for s in stats:
+        name=s['model'];a,b,*rest=name.split('-')
+        rows=[evaluate(a,b,id,ch,g,ctx,bool(rest)) for id in Q]
+        require(summarize(rows)==s)
+        groups[name]=rows
+    allstats=[]
+    for name in ['B0','B1','B2','B3','C3-B3','D10']:
+        items=[x for x in table(R9/'generation.csv') if x['model']==name]
+        info=next(x for x in load(R9/'comparison.json') if x['model']==name)
+        row={x:info[x] for x in ('model','em','f1','action_correct','accuracy50','coverage50','accuracy53','coverage53','nacc50' if 'nacc50' in info else 'n_accuracy50')}
+        row['nacc50']=row.pop('n_accuracy50')
+        row.update(true_refusal=info['abstain_tp'],false_refusal=info['refus53'],full_refusal=info['refus_full'],ambiguous_refusal=info['abstain_fp']-info['refus53'],
+            clarify=info['clarify'],inp=info['input_tokens'],out=info['output_tokens'],p50=info['generation_ms_p50'],p95=info['generation_ms_p95'],
+            full=sum(x['complete']=='True' for x in items) if name!='B0' else None)
+        allstats.append(row)
+    for t in stats:
+        if t['model']=='CT0-P0':
+            for x in ['f1','em','action_correct','coverage50','false_refusal','full_refusal','true_refusal','clarify','full']:
+                require(abs(t[x]-allstats[-1][x])<1e-8,x)
+        else:allstats.append({k:t[k] for k in allstats[0]})
+    changes=[];paired=[]
+    for a,b in [('CT0-P0',k+'-P0'),(k+'-P0',k+'-P1'),(k+'-P1',k+'-P2'),(k+'-P0',k+'-P2'),(k+'-'+sel['prompt'],stats[-1]['model'])]:
+        A,B=[next(t for t in stats if t['model']==s) for s in (a,b)]
+        changes.append(dict(before=a,after=b,**{x:B[x]-A[x] for x in ['f1','em','action_correct','true_refusal','false_refusal','full_refusal','coverage50','coverage53','accuracy50','clarify','missing','invented']}))
+        for x,y in zip(groups[a],groups[b]):
+            require(x['id']==y['id'])
+            paired.append(dict(before=a,after=b,id=x['id'],act0=x['action'],act1=y['action'],
+                action_delta=y['action_correct']-x['action_correct'],f1_delta=y['f1']-x['f1'] if x['f1']!=None else None))
+    segments=[]
+    for name,rows in groups.items():
+        for dim in ['language','category','contract','pilot']:
+            for part in rows:part['pilot']='pilot' if part['id'] in protocol()['pilot'] else 'remaining'
+            for val in sorted(set(r[dim] for r in rows)):
+                g0=[r for r in rows if r[dim]==val]
+                segments.append(dict(model=name,dimension=dim,group=val,n=len(g0),
+                    f1=average([r['f1'] for r in g0 if r['f1']!=None]),actions=average([r['action_correct'] for r in g0]),
+                    abstentions=sum(r['abstain'] for r in g0),coverage50=average([r['coverage50'] for r in g0 if r['coverage50']!=None])))
+    timing=[]
+    for d in ['qa','security','classification']:
+        rr=[load(p) for p in Path(d).glob('*.json')]
+        timing.append(dict(stage=d,n=len(rr),seconds=sum(r['ms'] for r in rr)/1000,min_free=min(r['free'] for r in rr),
+                cpu=average([r['cpu'] for r in rr]),max_input=max(r['inp'] for r in rr),max_output=max(r['out'] for r in rr)))
+    dump('combined.json',allstats);csv('combined.csv',allstats);csv('segments.csv',segments)
+    csv('delta.csv',changes);csv('paired.csv',paired);dump('timing.json',timing)
+    print(timing)
+if __name__=='__main__':main()

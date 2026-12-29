@@ -1,0 +1,4 @@
+﻿mode,correct,errors,answered,false_refusal,false_clarification,unsupported_action,clarify_avoided,f1_zero_given_answer,exact,invalid,cited,no_cite_answer,unknown_source,no_hit,full_hit,refusal_full_hit,refusal_any_hit,zero_cite_accuracy,full_coverage
+B0,7,23,0,21,1,0,1,0,0,0,,,,,,,,,
+B1,13,17,7,15,0,0,2,0,1,0,7,0,0,3,17,10,12,1,6
+B3,14,16,8,14,0,0,2,1,1,0,7,1,0,4,16,8,10,1,5

@@ -1,0 +1,29 @@
+from common import *
+def canvas(title,sub):
+    return [f'<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680"><rect width="1120" height="680" fill="#f1f5f8"/><g font-family="Segoe UI,Arial,sans-serif" fill="#152f47"><text x="40" y="46" fill="#047066" font-weight="700" letter-spacing="3">AI STUDY PLANNER   /   R07   •   DEV</text><text font-size="32" font-weight="700" x="40" y="94">{title}</text><text x="40" y="128">{sub}</text>']
+def chart(path,title,sub,panels,labels,palette,foot):
+    a=canvas(title,sub)
+    for j,(name,values,scale,fmt) in enumerate(panels):
+        x,y=40+(j%2)*530,154+(j//2)*235
+        a.append(f'<rect x="{x}" y="{y}" rx="14" width="510" height="218" fill="white"/><text x="{x+18}" y="{y+32}" font-size="18" font-weight="600">{name}</text>')
+        for k,(v,l,col) in enumerate(zip(values,labels,palette)):
+            z=y+55+k*(142/len(labels))
+            a.append(f'<text x="{x+18}" y="{z+17}" font-weight="600">{l}</text><rect x="{x+80}" y="{z}" width="318" height="22" fill="#eef2f5"/><rect x="{x+80}" y="{z}" width="{318*v/scale}" height="22" fill="{col}"/><text x="{x+490}" y="{z+17}" text-anchor="end">{fmt(v)}</text>')
+    a.append(f'<text x="40" y="654" font-size="15">{foot}</text></g></svg>')
+    with Path(path+'.svg').open('x',encoding='utf8') as f:f.write(''.join(a))
+pct=lambda v:f'{100*v:.1f} %'
+s=[r for r in load('retrieval.json') if r['scope']=='interval53' and r['mode']=='B3']
+v=lambda k:[r[k] for r in s]
+chart('retrieval','Découpage et preuves retrouvées','B3 hybride  •  53 questions avec réponse  •  71 preuves  •  cinq passages par requête',[
+('Questions avec toutes les preuves',v('all_full'),53,lambda x:f'{x} / 53'),
+('Preuves entièrement retrouvées',v('full'),71,lambda x:f'{x} / 71'),
+('Rappel des passages à 5',v('r5'),1,pct),
+('MRR à 5',v('mrr'),1,lambda x:f'{x:.4f}')],configs,['#455a79','#6485bc','#d28a40','#038073'],
+'C0 historique   ·   C1 96/16   ·   C2 112/24   ·   C3 structurel 126/24   |   Budget de contenu hors tokens spéciaux')
+d=load('before_after.json')
+v=lambda k:[x[k] for x in d.values()]
+chart('generation','Du contexte retrouvé à la réponse','B3 hybride  •  mêmes 70 questions, modèle, prompt et paramètres  •  mesure lexicale sans jugement humain',[
+('F1 lexical sur 53 réponses',v('f1'),1,pct),('Action correcte sur 70 questions',v('correct'),1,pct),
+('Abstentions à tort sur 53 réponses',v('abstain_answerable'),53,lambda x:f'{x} / 53'),
+('Couverture des citations sur 50 questions',v('historical_coverage'),1,pct)],d,['#455a79','#038073'],
+'Pour les abstentions à tort, une barre plus courte est préférable. La couverture suit la définition historique R05.')

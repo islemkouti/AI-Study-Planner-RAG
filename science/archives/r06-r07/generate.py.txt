@@ -1,0 +1,40 @@
+from common import *
+from datetime import datetime,timezone
+from metrics import evaluate
+def now():return datetime.now(timezone.utc).isoformat()
+if __name__=='__main__':
+    verify()
+    kind=load('selection.json')['kind']
+    data=units()
+    ch=load(kind+'/chunks.json')
+    require(ch==chunks(data,kind))
+    ordered={r['id']:r for r in load(kind+'/rank.json') if r['mode']=='B3'}
+    require(len(ordered)==70 and load('C0/stats.json')['match_r05']==140)
+    require(e.preflight()==model['revision'])
+    require(old['metadata']['system']==e.SYSTEM and old['metadata']['schema']==e.SCHEMA)
+    trace=dict(kind=kind,archive=pin,ranking=sha(Path(kind+'/rank.json').read_bytes()),model=e.DIGEST,
+        options=e.OPTIONS,system_hash=sha(e.SYSTEM.encode()),evaluator=sha((A/'evaluate.py').read_bytes()))
+    dest=Path('generation')
+    dest.mkdir(exist_ok=True)
+    if not (dest/'config.json').exists():dump(dest/'config.json',trace)
+    require(load(dest/'config.json')==trace)
+    for j,q in enumerate(qs,1):
+        id=q['question_id']
+        path=dest/(id+'.json')
+        rank=ordered[id]
+        if path.exists():
+            require(load(path)['hits']==rank['hits'])
+            continue
+        mem()
+        sources={f'S{k}':text(data,ch[h]) for k,h in enumerate(rank['hits'],1)}
+        require(len(sources)==5)
+        t=time.perf_counter()
+        pred,inp,out=e.generate(q['question'],sources,True)
+        ms=(time.perf_counter()-t)*1000
+        spans=gold(q,ch) if q['evidence'] else None
+        m=e.score(q,'B3',rank['hits'],spans,pred)
+        m.update(generation_ms=ms,retrieval_ms=rank['ms'],latency_ms=ms+rank['ms'],input_tokens=inp,output_tokens=out)
+        tmp=path.with_suffix('.tmp')
+        dump(tmp,dict(id=id,mode='B3',prediction=pred,hits=rank['hits'],metrics=m,utc=now(),ram=ram()))
+        tmp.rename(path)
+        if j%10==0 or j==1:print(kind,j,ram(),flush=True)

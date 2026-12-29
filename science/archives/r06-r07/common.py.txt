@@ -1,0 +1,135 @@
+from pathlib import Path
+import sys,json,re,statistics,math,os,ctypes,time,collections,hashlib
+HERE=Path(__file__).resolve().parent
+os.chdir(HERE)
+A=HERE.parent/'r05-a'
+sys.path.insert(0,str(A))
+import individual as i
+from individual import e,require,sha
+from app.ingestion import extract_document,ExtractedDocument,Passage,chunk_page
+import pymupdf
+from tokenizers import Tokenizer
+def load(p):return json.loads(Path(p).read_bytes())
+def dump(p,d):
+    with Path(p).open('x',encoding='utf8') as f:json.dump(d,f,ensure_ascii=False,indent=1,allow_nan=False)
+def csv(p,rows):
+    require(not Path(p).exists())
+    e.write_csv(Path(p),rows)
+pin='f780b0cf4ac0d450cd64b219cad6935d0a671f4a8d9e263e5ac6888dba8b4c61'
+qs,sm,receipt=i.unpack(i.ZIP.read_bytes(),pin,i.anchor())
+R=A/'run-dev-01'
+old=load(R/'results.json')
+hist={(r['id'],r['mode']):r for r in old['rows']}
+def verify():
+    hashes=load(R/'sha256.json')
+    require(len(hashes)==297 and all(sha((A/k).read_bytes())==v for k,v in hashes.items()))
+    require(sha(i.ZIP.read_bytes())==pin and len(qs)==70 and len(sm['comparisons'])==35)
+    for name,h in old['metadata']['code'].items():
+        p=A/name if (A/name).exists() else e.BACKEND/'app'/name
+        require(sha(p.read_bytes())==h)
+    require(old['metadata']['digest']==e.DIGEST and old['metadata']['options']==e.OPTIONS)
+model=load(HERE.parent/'r03-embeddings/model_metadata.json')
+mp=Path(model['path'])
+os.environ['STUDYVERIFY_EMBEDDING_MODEL_PATH']=str(mp)
+tok=Tokenizer.from_file(str(mp/'tokenizer.json'))
+tok.no_truncation()
+tok.no_padding()
+def enc(s):return tok.encode(s)
+special=len(enc('').ids)
+limit=load(mp/'sentence_bert_config.json')['max_seq_length']
+require((special,limit)==(2,128))
+configs={'C0':(800,120),'C1':(96,16),'C2':(112,24),'C3':(126,24)}
+def units():
+    data={}
+    for doc,ext,b in e.documents(sm):
+        if ext=='.pdf':
+            with pymupdf.open(stream=b,filetype='pdf') as pdf:lines=[p.get_text('text',sort=True).strip() for p in pdf]
+        else:lines=b.decode('utf-8-sig').splitlines()
+        data[doc]=(ext,lines)
+    for q in qs:
+        for x in q['evidence']:
+            require(data[x['document_id']][1][(x['page'] or x['line'])-1][x['start']:x['end']]==x['quote'])
+    return data
+def split(s,kind):
+    cap,over=configs[kind]
+    a=len(s)-len(s.lstrip())
+    if kind=='C0':
+        for part in chunk_page(s.strip()):
+            a=s.index(part,max(0,a))
+            yield a,a+len(part)
+            a+=len(part)-120
+        return
+    require(0<=over<cap<=limit-special)
+    end=len(s.rstrip())
+    while a<end:
+        offsets=enc(s[a:end]).offsets[1:-1]
+        b=end
+        if len(offsets)>cap:
+            b=a+offsets[cap-1][1]
+            if kind=='C3':
+                floor=a+offsets[int(cap*.62)][1]
+                for pattern in [r'\n\s*\n',r'\n(?=\s*(?:[-•*]|\d+[.)]|#))',r'(?<=[.!?;])\s+',r'\n']:
+                    pts=[m.end()+a for m in re.finditer(pattern,s[a:b]) if m.end()+a>=floor]
+                    if pts:
+                        b=pts[-1]
+                        break
+            while b>a and len(enc(s[a:b].rstrip()).ids)>cap+special:b-=1
+        b=a+len(s[a:b].rstrip())
+        require(b>a)
+        yield a,b
+        if b>=end:break
+        prev=enc(s[a:b]).offsets[1:-1]
+        nxt=a+prev[-over][0] if 0<over<len(prev) else b
+        a=max(a+1,nxt)
+        while a<end and s[a].isspace():a+=1
+def chunks(data,kind):
+    chunks={}
+    for d,(ext,lines) in data.items():
+        for n,s in enumerate(lines,1):
+            last=0
+            for j,(a,b) in enumerate(split(s,kind),1):
+                require(not s[last:a].strip() and b>last)
+                last=b
+                text=s[a:b]
+                offsets=enc(text).offsets
+                pdf=ext=='.pdf'
+                key=d+'/'+(('p' if pdf else 'b')+str(n)+'-'+str(j) if kind=='C0' else f'{kind}-{n}-{a}-{b}')
+                require(key not in chunks)
+                chunks[key]=dict(doc=d,page=n if pdf else None,line=None if pdf else n,start=a,end=b,
+                    tokens=len(offsets),visible=b if len(offsets)<=limit else a+offsets[limit-special][1],
+                    digest=sha(text.encode()))
+            require(not s[last:].strip())
+    return chunks
+def text(data,x):
+    s=data[x['doc']][1][(x['page'] or x['line'])-1][x['start']:x['end']]
+    require(sha(s.encode())==x['digest'])
+    return s
+def intersects(x,v):
+    return (x['doc'],x['page'],x['line'])==(v['document_id'],v['page'],v['line']) and x['start']<v['end'] and v['start']<x['end']
+def coverage(v,items,end='end'):
+    covered=set()
+    for x in items:
+        if intersects(x,v):
+            covered.update(range(max(x['start'],v['start']),min(x[end],v['end'])))
+    chars={v['start']+j for j,c in enumerate(v['quote']) if not c.isspace()}
+    return len(chars&covered)/len(chars)
+def gold(q,ch):
+    return [{k for k,x in ch.items() if intersects(x,v) and coverage(v,[x])>0} for v in q['evidence']]
+def ram():
+    a=(ctypes.c_uint64*8)();a[0]=64
+    require(ctypes.windll.kernel32.GlobalMemoryStatusEx(a))
+    return a[2]>>20,a[4]>>20
+def mem():
+    if min(ram())<256:
+        time.sleep(8)
+        require(min(ram())>=256,'RAM')
+def dist(x):
+    y=sorted(x)
+    return dict(min=y[0],mean=statistics.mean(y),p50=y[math.ceil(.5*len(y))-1],p95=y[math.ceil(.95*len(y))-1],max=y[-1])
+if __name__=='__main__':
+    verify()
+    data=units()
+    for kind in configs:
+        ch=chunks(data,kind)
+        print(kind,len(ch),dist([x['tokens'] for x in ch.values()]))
+    print(ram())

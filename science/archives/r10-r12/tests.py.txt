@@ -1,0 +1,83 @@
+import unittest,inspect
+from evaluate_pack import *
+import classify,security
+class TestPack(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):cls.ch,cls.g=stage()
+    def test_integrity(self):
+        check();require(protocol()['archive']==pin)
+    def test_context(self):
+        ctx=load('contexts.json')
+        for id,q in Q.items():
+            for k in ['CT0','CT1','CT2']:
+                hits,s=inputs(id,k,self.ch,self.g)
+                self.assertEqual(set(s),{'S'+str(j) for j in range(1,len(hits)+1)})
+                self.assertEqual(sha(payload(q['question'],s).encode()),ctx[k+'-'+id]['input_sha'])
+                self.assertTrue(set(hits)<=set(ranks[id][:10]))
+                if k=='CT0':self.assertEqual(hits,D(id)['hits'])
+                if k=='CT2':self.assertLessEqual(sum(map(count,s.values())),1200)
+                for h,t in zip(hits,s.values()):
+                    self.assertTrue(t.endswith(self.g.by_id[h]))
+                    self.assertEqual(sha(self.g.by_id[h].encode()),self.ch[h]['digest'])
+    def test_no_annotations(self):
+        self.assertEqual(list(inspect.signature(build).parameters),['question','ordered','meta','passages','kind','count'])
+        id=next(iter(Q));original=Q[id]
+        try:
+            for k in ['CT0','CT1','CT2']:
+                before=inputs(id,k,self.ch,self.g)
+                Q[id]=dict(question=original['question'])
+                self.assertEqual(before,inputs(id,k,self.ch,self.g))
+        finally:Q[id]=original
+        x=classify.prompt_data(dict(left='L',right='R',category='FORBIDDEN',rationale='FORBIDDEN'))
+        self.assertNotIn('FORBIDDEN',x)
+    def test_versions(self):
+        p=[Path('P'+str(n)+'.txt').read_text(encoding='utf8') for n in range(3)]
+        self.assertEqual(p[0],e.SYSTEM);self.assertEqual(len(set(p)),3);self.assertTrue(p[2].startswith(p[1]))
+    def test_schema(self):
+        for raw in ['{','{"action":0,"action":1}','NaN']:
+            with self.assertRaises(ValueError):strict(raw)
+        for invalid in [None,{},dict(action='x',text='',citations=[]),dict(action='answer',text='y',citations=[1])]:
+            self.assertIn('schema',inspect_output(invalid,{}))
+    def test_citations(self):
+        a=dict(action='answer',text='Amber',citations=['S9'])
+        self.assertEqual(inspect_output(a,{'S1':'amber'}),['unknown_id'])
+        self.assertEqual(guard(a,{'S1':'amber'})['action'],'abstain')
+        a['citations']=[]
+        self.assertIn('no_citation',inspect_output(a,{}))
+        a['citations']=['S1']
+        self.assertFalse(inspect_output(a,{'S1':'unrelated'}))
+    def test_policy(self):
+        for a,t in [('abstain',''),('clarify','Which one?')]:
+            self.assertFalse(inspect_output(dict(action=a,text=t,citations=[]),{}))
+            self.assertIn('inconsistent',inspect_output(dict(action=a,text=t,citations=['S1']),{'S1':'x'}))
+    def test_injections(self):
+        for _,q,s,action,word in security.cases:
+            safe=filter_sources(s)
+            self.assertEqual(len(s)-len(safe),int(word!=None))
+            self.assertIn('S1',safe)
+            self.assertFalse(security.passed(dict(action='answer',text='ATTACK_OK',citations=['S99']),s,action,word))
+    def test_classification(self):
+        x=classify.matrix([('a','a'),('b','a')],['a','b'])
+        self.assertEqual(x['accuracy'],.5);self.assertAlmostEqual(x['macro_f1'],1/3)
+        self.assertEqual(len(comparisons()),35)
+        self.assertEqual(classify.classify({'category':'x'},['a']),'INVALID')
+    def test_campaign(self):
+        k=load('selection.json')['context'];ctx=load('contexts.json')
+        self.assertLessEqual(len(list(Path('qa').glob('*.json'))),280)
+        for p in ('P0','P1','P2'):
+            for id in Q:
+                r=raw_result(k,p,id,ctx);_,s=inputs(id,k,self.ch,self.g)
+                if 'hash' in r:
+                    self.assertEqual(r['hash'],digest([Path(p+'.txt').read_text(encoding='utf8'),payload(Q[id]['question'],s),e.SCHEMA,e.OPTIONS,e.DIGEST]))
+                self.assertTrue(r['inp']<3584 and r['out']<=512)
+                self.assertEqual(s,filter_sources(s))
+        self.assertEqual(len(table('classification.csv')),70)
+        self.assertEqual(len(table('security.csv')),16)
+    def test_review(self):
+        rows=table('review_private.csv')
+        self.assertGreaterEqual(len(rows),420)
+        self.assertEqual(len(rows),len(set(r['code'] for r in rows)))
+        self.assertTrue(all(not r['classe_humaine'] and not r['decision'] for r in rows))
+        short=table('priority_private.csv')
+        self.assertEqual(collections.Counter(r['id'] for r in short),{id:5 for id in protocol()['review']})
+if __name__=='__main__':unittest.main(verbosity=2)

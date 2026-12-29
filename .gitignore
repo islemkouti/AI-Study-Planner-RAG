@@ -25,3 +25,26 @@ __pycache__/
 # Réponses personnelles aux questionnaires
 data/onet/reponses_etudiants.csv
 data/onet/reponses_bac.jsonl
+
+# Artefacts locaux de recherche et évaluations privées
+/experiments/
+judgments.jsonl
+*_private.csv
+*.faiss
+/rag_backend/private/
+/rag_backend/.studyverify-data/
+
+/prive-r17/
+*.sqlite*
+*.key
+*.pem
+*.jsonl
+/data/revision/mit-ocw/*.pdf
+
+# Sources et données techniques uniquement. Livrables et rendus locaux.
+*.[pP][dD][fF]
+*.[pP][pP][tT]*
+*.[zZ][iI][pP]
+/science/r17-officiel/figures/
+/resultats/inspecteur/comparaison.svg
+/rag_backend/evaluation/results/rapport.html

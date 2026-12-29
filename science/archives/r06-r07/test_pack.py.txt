@@ -1,0 +1,65 @@
+import unittest
+from common import *
+from metrics import scores
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls): cls.data=units()
+    def test_integrity(self):
+        verify()
+        self.assertEqual(len(qs),70)
+        self.assertEqual(sum(len(q['evidence']) for q in qs),71)
+    def test_split_limits(self):
+        for kind in configs:
+            for s in ('', '   ', ' école à distance  ', 'école et science. \n\n'*150, '中'*450):
+                last=0
+                for a,b in split(s,kind):
+                    self.assertFalse(s[last:a].strip())
+                    self.assertGreater(b,last)
+                    if kind!='C0':self.assertLessEqual(len(enc(s[a:b]).ids),configs[kind][0]+2)
+                    last=b
+                self.assertFalse(s[last:].strip())
+    def test_union(self):
+        v=dict(document_id='D',page=1,line=None,start=3,end=9,quote='abcdef')
+        x=dict(doc='D',page=1,line=None,start=0,end=6)
+        self.assertEqual(coverage(v,[x,x]),.5)
+        self.assertEqual(coverage(v,[x,dict(x,start=5,end=10)]),1)
+        self.assertEqual(coverage(v,[dict(x,page=2),dict(x,start=9,end=17)]),0)
+    def test_offsets_and_tokens(self):
+        for c in configs:
+            ch=chunks(self.data,c)
+            self.assertEqual(ch,load(c+'/chunks.json'))
+            for k,x in ch.items():
+                self.assertEqual(len(enc(text(self.data,x)).ids),x['tokens'])
+                if c!='C0':self.assertLessEqual(x['tokens'],128)
+            for q in qs:
+                for v in q['evidence']:self.assertEqual(coverage(v,ch.values()),1)
+    def test_frozen_ranks(self):
+        for r in load('C0/rank.json'):
+            self.assertEqual(hist[r['id'],r['mode']]['hits'],r['hits'])
+    def test_metric(self):
+        d=scores([{'2','3'},{'3','6'}],['1','2','3','4','5'])
+        self.assertEqual(d['mrr'],.5)
+        self.assertAlmostEqual(d['r5'],2/3)
+        self.assertAlmostEqual(d['p5'],.4)
+    def test_integral(self):
+        for s in load('retrieval.json'):
+            if s['scope']=='interval53':
+                self.assertEqual(s['n'],53)
+                self.assertLessEqual(s['full']+s['partial'],71)
+                self.assertLessEqual(s['all_full'],s['any_hit'])
+            if s['scope']=='fixed50_zero':self.assertEqual(s['n'],50)
+    def test_r06(self):
+        rows=load('diagnostic.json')
+        self.assertEqual(len(rows),53)
+        self.assertEqual(sum(r['hit'] and r['abstain'] for r in rows),19)
+        self.assertEqual(sum(r['full'] and r['abstain'] for r in rows),16)
+    def test_generation(self):
+        c=load('selection.json')['kind']
+        selected={r['id']:r['hits'] for r in load(c+'/rank.json') if r['mode']=='B3'}
+        self.assertEqual(len(list(Path('generation').glob('Q*.json'))),70)
+        for q in qs:
+            r=load('generation/'+q['question_id']+'.json')
+            self.assertEqual(r['hits'],selected[q['question_id']])
+            self.assertLess(r['metrics']['input_tokens'],3584)
+            self.assertLessEqual(r['metrics']['output_tokens'],512)
+if __name__=='__main__':unittest.main(verbosity=2)

@@ -1,0 +1,11 @@
+﻿variant,reference,compatible,context_difference,contradiction,insufficient_evidence,potentially_outdated,INVALID
+simple,compatible,7,0,0,0,0,0
+simple,context_difference,0,0,7,0,0,0
+simple,contradiction,1,0,6,0,0,0
+simple,insufficient_evidence,1,0,6,0,0,0
+simple,potentially_outdated,1,0,6,0,0,0
+improved,compatible,7,0,0,0,0,0
+improved,context_difference,0,0,7,0,0,0
+improved,contradiction,0,0,7,0,0,0
+improved,insufficient_evidence,2,0,5,0,0,0
+improved,potentially_outdated,0,0,7,0,0,0

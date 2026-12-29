@@ -1,0 +1,56 @@
+name: Vérification StudyVerify DEV
+"on": [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: livraison/requirements.txt
+      - run: python livraison/secrets_ch9.py --courant
+      - run: python -m pip install -r livraison/requirements.txt
+      - name: Poids publics MiniLM à la révision du projet
+        run: |
+          python - <<'PY'
+          import json, yaml
+          from huggingface_hub import snapshot_download
+          r = yaml.safe_load(open('config.yaml', encoding='utf8'))['representation']
+          snapshot_download(r['encodeur'], revision=r['revision'],
+              allow_patterns=list(json.load(open('livraison/minilm.json'))),
+              local_dir='rag_backend/.model-cache/miniLM')
+          PY
+      - run: python recuperer_dev.py --installer .
+      - run: python reconstituer_dev.py
+      - run: python taches.py tout --recherche-seule
+      - run: python -m pytest tests/ livraison/test_bloc_a.py -q
+
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_EVIDENCE_INSPECTOR: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npx --no-install tsc --noEmit
+      - run: npm run build

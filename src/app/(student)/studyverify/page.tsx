@@ -5,12 +5,15 @@ import { Btn, Card } from "@/components/ui";
 import { useTheme } from "@/components/ThemeProvider";
 import { subjectsForProfile } from "@/lib/studyProfiles";
 import { useSession } from "@/lib/useSession";
+import { EvidenceInspector, InspectorDemo } from "./EvidenceInspector";
+
+const inspectorEnabled = process.env.NEXT_PUBLIC_EVIDENCE_INSPECTOR === "1";
 
 type Reference = { document: string; document_id: string; passage_id: string; quote: string; page?: number; location?: string };
 type Passage = { id: string; text: string; page?: number; location?: string };
 type Finding = { topic: string; category: string; explanation: string; citations: Reference[]; suggested_minutes?: number };
 type Analysis = { document_count: number; compared_pairs: number; findings: Finding[] };
-type Turn = { question: string; answer: string; citations: Reference[] };
+type Turn = { question: string; answer: string; citations: Reference[]; reason?: string; status?: "answered" | "insufficient_evidence" | "clarify" };
 const categories: Record<string, string> = {
   contradiction: "Contradiction", compatible: "Information compatible",
   context_difference: "Divergence de contexte", potentially_outdated: "Information potentiellement dépassée",
@@ -25,6 +28,7 @@ export default function StudyVerifyPage() {
   const selected = subjects.find(item => item.id === subject) ?? subjects[0];
   return <div className="mx-auto max-w-5xl space-y-5">
     <h1 className="text-2xl font-bold">StudyVerify RAG</h1>
+    {inspectorEnabled && <InspectorDemo />}
     <label className="block text-sm font-medium">Matière
       <select className="ml-3 rounded-lg border border-slate-300 bg-transparent p-2"
         value={selected?.id ?? ""} onChange={event => setSubject(event.target.value)}>
@@ -240,6 +244,7 @@ function Workspace({ subject, subjectName, isDark }: { subject: string; subjectN
         <h3 className="font-semibold">{turn.question}</h3>
         <p className="whitespace-pre-line">{turn.answer}</p>
         {citationList(turn.citations)}
+        {inspectorEnabled && <EvidenceInspector turn={turn} load={id => request<Passage[]>(`documents/${id}`)} />}
       </article>)}
     </Card>
   </>;

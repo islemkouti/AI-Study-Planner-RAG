@@ -1,0 +1,12 @@
+from pathlib import Path
+import hashlib,json,sys
+root=Path(__file__).resolve().parent
+app=root.parents[1]/'AI-Study-Planner1/src/app/(student)/studyverify'
+def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+p=root/'SHA256.json'
+files={f.relative_to(root).as_posix():digest(f) for f in root.rglob('*') if f.is_file() and f.name not in ('judgments.jsonl',p.name) and '__pycache__' not in f.parts}
+data=dict(pack=files,studyverify={f:digest(app/f) for f in ['EvidenceInspector.tsx','page.tsx']})
+if '--create' in sys.argv:
+    with p.open('x',encoding='utf8') as f:json.dump(data,f,indent=2,sort_keys=True)
+if data!=json.loads(p.read_text()):raise SystemExit('Manifest mismatch')
+print(len(files),'pack + 2 StudyVerify OK')

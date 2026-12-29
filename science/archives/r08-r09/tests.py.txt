@@ -1,0 +1,78 @@
+import unittest
+from search import *
+from compare import table
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ranks={(r['c'],r['variant'],r['id']):r['hits'] for r in load('rank.json')}
+    def test_integrity(self):
+        verify_all()
+        self.assertEqual(load('registration.json')['protocol_sha'],signature())
+        self.assertEqual(load('selection.json')['rank_sha'],sha(Path('rank.json').read_bytes()))
+    def test_embeddings(self):
+        Q=np.load('queries.npy')
+        self.assertEqual(Q.shape,(70,384))
+        self.assertTrue(np.allclose(np.linalg.norm(Q,axis=1),1,atol=1e-5))
+        for c in cfg['chunks']:
+            ix=faiss.read_index(str(PRE/c/'index.faiss'))
+            M=ix.reconstruct_n(0,ix.ntotal)
+            for q in Q:
+                D,I=ix.search(q[None],40)
+                cos=(M@q)/(np.linalg.norm(M,axis=1)*np.linalg.norm(q))
+                self.assertTrue(np.allclose(D[0],cos[I[0]],atol=1e-5))
+    def test_rrf(self):
+        V=[1,4,2,0];L=[0,4,5,3]
+        x,s=rrf(V,L,60,1,40)
+        self.assertEqual([(k,s[k]) for k in x],reciprocal_rank_fusion(V,L))
+        self.assertEqual(x[0],4)
+    def test_weight(self):
+        self.assertEqual(rrf([1],[2],60,2,40)[0],[1,2])
+        self.assertEqual(rrf([1],[2],60,.5,40)[0],[2,1])
+        self.assertEqual(rrf([1,2],[3,2],60,1,1)[0],[1,3])
+    def test_dedup(self):
+        self.assertEqual(rrf([1,1,2],[1,2,2],10,1,40)[0],[1,2])
+        self.assertTrue(all(len(v)==len(set(v)) for v in self.ranks.values()))
+    def test_diversity(self):
+        mat=np.array([[1,0],[1,0],[0,1]])
+        self.assertEqual(rerank([0,1,2],{0:1,1:.99,2:.98},[.8,.8,.7],[{'a'},{'a'},{'b'}],{'a','b'},mat),[0,2,1])
+    def test_metrics(self):
+        d=scores([{'x','y'},{'y'}],['a','x','b','c','y'])
+        self.assertAlmostEqual(d['r3'],.5)
+        self.assertAlmostEqual(d['p5'],.4)
+        self.assertAlmostEqual(d['mrr'],.5)
+        self.assertAlmostEqual(d['ndcg'],(1/math.log2(3)+1/math.log2(6))/(1+1/math.log2(3)))
+        orig=load(PRE/'retrieval.json')
+        for x in load('metrics.json'):
+            if x['segment']=='all' and x['variant'] in ('B1','B3'):
+                base=next(r for r in orig if r['kind']==x['c'] and r['mode']==x['variant'] and r['scope']==('interval53' if x['scope']=='I53' else 'exact_available'))
+                for k in ['r1','r3','r5','p1','p3','p5','mrr','ndcg']:self.assertAlmostEqual(x[k],base[k])
+    def test_replay(self):
+        Q=np.load('queries.npy')
+        data=units()
+        for c in cfg['chunks']:
+            ix=faiss.read_index(str(PRE/c/'index.faiss'))
+            M=ix.reconstruct_n(0,ix.ntotal)
+            ch,eng=source(c,data)
+            keys=list(ch)
+            terms=[set(tokenize(t)) for t in eng.by_id.values()]
+            lex=BM25();lex.add(list(eng.by_id.values()))
+            par=next(r['parent'] for r in load('selection.json')['choices'] if r['c']==c)
+            for q,v in zip(qs,Q):
+                id=q['question_id'];query=q['question']
+                V=ix.search(v[None],40)[1][0].tolist();L=lex.rank(query,40)
+                top=ix.search(v[None],5)[1][0].tolist()
+                result={'B1':top+[j for j in V if j not in top],'B2':L}
+                for n,params in cfg['rrf'].items():
+                    ids,s=rrf(V,L,*params);result[n]=ids
+                    if n==par:result[n+'_R']=rerank(ids,s,M@v,terms,set(tokenize(query)),M)
+                for k,ids in result.items():self.assertEqual([keys[j] for j in ids],self.ranks[c,k,id])
+    def test_generation(self):
+        self.assertEqual(len(list(Path('generation').glob('Q*.json'))),70)
+        for q in qs:
+            id=q['question_id'];r=load('generation/'+id+'.json')
+            self.assertEqual(self.ranks['C0','D10',id][:5],r['hits'])
+            self.assertLess(r['metrics']['input_tokens'],3584)
+            self.assertLessEqual(r['metrics']['output_tokens'],512)
+        self.assertEqual(len(table(Path('review_private.csv'))),420)
+        self.assertEqual({r['code'] for r in table(Path('review_private.csv'))},{r['code'] for r in table(Path('key_private.csv'))})
+if __name__=='__main__':unittest.main(verbosity=2)

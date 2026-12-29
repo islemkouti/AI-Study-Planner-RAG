@@ -92,7 +92,7 @@ export default function AdminUsersPage({ isDark }: { isDark: boolean }) {
         <h3 className="font-bold mb-4" style={{ color: dc.text }}>Modifier l’étudiant</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
           <label className="text-xs font-semibold" style={{ color: dc.muted }}>Nom complet<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Prénom Nom" className={`${inputClass(isDark)} mt-1`} /></label>
-          <label className="text-xs font-semibold" style={{ color: dc.muted }}>Email<input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="email@exemple.com" className={`${inputClass(isDark)} mt-1`} /></label>
+          <label className="text-xs font-semibold" style={{ color: dc.muted }}>Email<input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="demo@example.com" className={`${inputClass(isDark)} mt-1`} /></label>
           <label className="text-xs font-semibold" style={{ color: dc.muted }}>Parcours d’études<select value={form.levelKey} onChange={e => setForm({ ...form, levelKey: e.target.value })} className={`${inputClass(isDark)} mt-1`}>
             <option value={UNASSIGNED_LEVEL.key}>{UNASSIGNED_LEVEL.label}</option>
             {ADMIN_STUDENT_LEVEL_GROUPS.map(group => <optgroup key={group.label} label={group.label}>

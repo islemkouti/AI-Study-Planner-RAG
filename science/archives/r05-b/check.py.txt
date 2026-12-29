@@ -1,0 +1,241 @@
+"""Contrôle local Windows. Sortie console limitée aux mesures."""
+import ctypes as c
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+BASE=Path(__file__).resolve().parent
+EXP=BASE.parent
+H=BASE/'repeat'
+M=1024**2
+clock=time.perf_counter
+
+def save(name,data):
+    (H/name).write_text(json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf8')
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def digest(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f,'sha256').hexdigest()
+
+def check(ok,code):
+    if not ok:
+        raise ValueError(code)
+
+def memory():
+    a=(c.c_ulonglong*8)()
+    a[0]=64
+    check(c.windll.kernel32.GlobalMemoryStatusEx(c.byref(a)),'RAM')
+    return a[1]//M,a[2]//M,a[4]//M
+
+def supervise():
+    H.mkdir(exist_ok=True)
+    check(not (H/'integrity.json').exists(),'sortie déjà validée')
+    total,free,commit=memory()
+    stats=dict(total_MiB=total,start_free_MiB=free,min_free_MiB=free,min_commit_free_MiB=commit,
+               samples=0,status='stopped')
+    start=clock()
+    proc=None
+    try:
+        check(free>=800 and commit>=1024,'pression initiale')
+        proc=subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'worker'],
+                              stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        low=0
+        while proc.poll() is None:
+            _,free,commit=memory()
+            stats['samples']+=1
+            stats['min_free_MiB']=min(stats['min_free_MiB'],free)
+            stats['min_commit_free_MiB']=min(stats['min_commit_free_MiB'],commit)
+            low=low+1 if free<512 else 0
+            if free<384 or low>=5 or commit<512:
+                stats['status']='memory_stop'
+                break
+            time.sleep(.2)
+        if proc.poll()==0:
+            stats['status']='ok'
+            stats.update(json.loads((H/'worker_memory.json').read_bytes()))
+        elif stats['status']!='memory_stop':
+            stats['status']='worker_error'
+    finally:
+        if proc and proc.poll() is None:
+            (H/'stop').touch()
+            proc.kill()
+            proc.wait()
+        stats['elapsed_s']=round(clock()-start,3)
+        save('memory.json',stats)
+        print(stats)
+    return int(stats['status']!='ok')
+
+def worker():
+    import threading
+    def guard():
+        low=0
+        while True:
+            _,free,commit=memory()
+            low=low+1 if free<512 else 0
+            if free<384 or low>=5 or commit<512 or (H/'stop').exists():
+                os._exit(2)
+            time.sleep(.2)
+    threading.Thread(target=guard,daemon=True).start()
+    import csv,logging,statistics,importlib.metadata as md
+    logging.disable(logging.CRITICAL)
+    sys.path.insert(0,str(EXP/'r05-a'))
+    import evaluate as a
+    os.environ.update(OMP_NUM_THREADS='1',MKL_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1')
+    root=EXP/'r04-corpus-final'
+    manifest=root/'manifeste.json'
+    expected=json.loads((EXP/'r04-dataset/split_manifest.json').read_bytes())['source_sha256']
+    check(digest(manifest)==expected['manifeste.json'],'manifest')
+    meta=json.loads(manifest.read_bytes())
+    params=meta['parameters']
+    model=json.loads((EXP/'r03-embeddings/model_metadata.json').read_bytes())
+    path=Path(model['path'])
+    for name,info in model['files'].items():
+        check(digest(path/name)==info['sha256'],'MiniLM')
+    os.environ['STUDYVERIFY_EMBEDDING_MODEL_PATH']=str(path)
+    check(digest(path/'tokenizer.json')==params['tokenizer_sha256'],'tokenizer')
+    save('phase.json',dict(stage='imports'))
+    from app.ingestion import extract_document, CHUNK_SIZE, OVERLAP
+    from app.retrieval import VectorStore,MAX_PASSAGES
+    from app.lexical import BM25
+    from tokenizers import Tokenizer
+    import faiss,numpy as np
+    check((CHUNK_SIZE,OVERLAP)==(800,120),'chunking')
+    raw=Tokenizer.from_file(str(path/'tokenizer.json'))
+    raw.no_truncation()
+    raw.no_padding()
+    with (root/'chunk_statistics.csv').open(encoding='utf-8-sig',newline='') as f:
+        rows=list(csv.DictReader(f))
+    refs={(r['document_id'],r['passage_id']):r for r in rows}
+    check(len(refs)==len(rows)==217,'référence')
+    check(sum(int(r['over128']) for r in rows)==111,'référence tokens')
+    records=[]
+    docs=[]
+    seen=set()
+    files=set()
+    start=clock()
+    for d in meta['documents']:
+        i=d['document_id']
+        p=(root/d['relative_path']).resolve()
+        check(p.is_relative_to((root/'documents').resolve()) and p not in files,'chemin')
+        files.add(p)
+        b=p.read_bytes()
+        check(len(b)==d['size_bytes'] and sha(b)==expected[i]==d['sha256'],'document')
+        doc=extract_document(b,i+p.suffix)
+        docs.append(doc)
+        for part in doc.passages:
+            key=(i,part.id)
+            check(key not in seen and key in refs,'passage')
+            seen.add(key)
+            ref=refs[key]
+            ids=raw.encode(part.text).ids
+            n=len(ids)
+            check((len(part.text),n,max(0,n-128),int(n>128))==
+                  tuple(int(ref[k]) for k in ('chars','tokens','excess','over128')),'statistiques')
+            records.append(dict(row=len(records),doc=i,passage=part.id,chars=len(part.text),
+                                text_sha256=sha(part.text.encode()),tokens=n,excess=max(0,n-128)))
+    check(len(files)==len(docs)==24 and seen==set(refs),'couverture')
+    check(files=={p.resolve() for p in (root/'documents').rglob('*') if p.is_file()},'inventaire')
+    ingestion=clock()-start
+    save('phase.json',dict(stage='encode',docs=len(docs),chunks=len(records)))
+    # Capture sans altérer le résultat de l'encodeur original.
+    class Single(VectorStore):
+        def _encode(self,texts):
+            return np.concatenate([super(Single,self)._encode([t]) for t in texts])
+        def _encode_with_model(self,texts):
+            v=super()._encode_with_model(texts)
+            vectors.append(v.copy())
+            return v
+    vectors=[]
+    enc=Single()
+    store=VectorStore(encoder=enc)
+    start=clock()
+    for doc in docs:
+        store.add(doc)
+    elapsed=clock()-start
+    save('phase.json',dict(stage='verify'))
+    model_obj=enc._model
+    limit=model_obj.max_seq_length
+    check(limit==128 and str(model_obj.device)=='cpu','limite CPU')
+    for r,s in zip(records,store._sources,strict=True):
+        check(r['doc']==Path(s.document).stem and r['passage']==s.id and r['text_sha256']==sha(s.text.encode()),'ordre')
+        full=raw.encode(s.text).ids
+        batch=model_obj.preprocess([s.text])
+        actual=batch['input_ids'][0].tolist()
+        check(actual==(full if len(full)<=limit else full[:limit-1]+full[-1:]),'troncature')
+        r['encoded_tokens']=len(actual)
+        r['discarded_fraction']=r['excess']/(len(full)-2)
+    x=np.concatenate(vectors)
+    check(x.shape==(217,384) and x.dtype==np.float32 and np.isfinite(x).all(),'matrice')
+    norms=np.linalg.norm(x,axis=1)
+    check(np.allclose(norms,1,atol=1e-5,rtol=0),'normes')
+    lex=BM25()
+    lex.add([s.text for s in store._sources])
+    def verify(st):
+        check(isinstance(st._index,faiss.IndexFlatIP) and st._index.ntotal==217 and st._index.d==384,'FAISS')
+        check(np.array_equal(st._index.reconstruct_n(0,217),x),'vecteurs')
+        check(vars(st._lexical)==vars(lex) and st._sources==store._sources,'BM25')
+    verify(store)
+    start=clock()
+    store._path=H/'snapshot.json'
+    store._save(store._index,store._sources)
+    writing=clock()-start
+    start=clock()
+    restored=VectorStore(store._path)
+    reload_s=clock()-start
+    verify(restored)
+    faiss.write_index(store._index,str(H/'vectors.faiss'))
+    check(np.array_equal(faiss.read_index(str(H/'vectors.faiss')).reconstruct_n(0,217),x),'FAISS fichier')
+    # Export auxiliaire de la structure BM25 native, sans désérialisation exécutable.
+    save('bm25.json',vars(lex))
+    check(json.loads((H/'bm25.json').read_bytes())==json.loads(json.dumps(vars(restored._lexical))),'BM25 fichier')
+    save('chunks.json',records)
+    long=[r for r in records if r['excess']]
+    metrics=dict(documents=len(docs),chunks=len(records),capacity=MAX_PASSAGES,limit=limit,
+                 over=len(long),special=2,content_tokens=sum(r['tokens']-2 for r in records),
+                 discarded=sum(r['excess'] for r in records),max_tokens=max(r['tokens'] for r in records),
+                 median_excess=statistics.median(r['excess'] for r in long),
+                 half_lost=sum(r['discarded_fraction']>=.5 for r in records),
+                 dimension=384,norm_min=float(min(norms)),norm_max=float(max(norms)),
+                 bm25_terms=len(lex._postings),batch=1,device='cpu',
+                 ingestion_s=ingestion,index_s=elapsed,save_s=writing,reload_s=reload_s,
+                 versions={k:md.version(k) for k in ('sentence-transformers','faiss-cpu','pymupdf','tokenizers')})
+    save('metrics.json',metrics)
+    result=dict(manifest=digest(manifest),reference=digest(root/'chunk_statistics.csv'),
+                revision=model['revision'],documents={d['document_id']:d['sha256'] for d in meta['documents']},
+                code={p.name:digest(p) for p in [BASE/'check.py',EXP/'r05-a/evaluate.py',
+                      *(a.BACKEND/'app'/n for n in ('ingestion.py','retrieval.py','lexical.py'))]},
+                artifacts={p.name:dict(bytes=p.stat().st_size,sha256=digest(p)) for p in
+                           (H/n for n in ('snapshot.json','vectors.faiss','bm25.json','chunks.json','metrics.json'))},
+                checks=['sha256','sizes','inventory','chunk_ids','chars','tokens','actual_prefix','finite',
+                        'norms','source_order','vectors_exact','postings_exact','native_reload','standalone_reload'])
+    for name in ('chunks.json','vectors.faiss','bm25.json'):
+        check(digest(H/name)==digest(BASE/name),'reproductibilité')
+    result['checks'].append('repeat_exact_chunks_faiss_bm25')
+    class Counters(c.Structure):
+        _fields_=[('cb',c.c_ulong),('faults',c.c_ulong),('peak',c.c_size_t),
+                  ('rss',c.c_size_t),('rest',c.c_size_t*6)]
+    mem=Counters()
+    mem.cb=c.sizeof(mem)
+    check(c.windll.psapi.GetProcessMemoryInfo(c.c_void_p(-1),c.byref(mem),mem.cb),'mémoire')
+    save('worker_memory.json',dict(peak_worker_MiB=round(mem.peak/M,2),rss_end_MiB=round(mem.rss/M,2)))
+    save('phase.json',dict(stage='complete'))
+    save('integrity.json',result)
+
+if __name__=='__main__':
+    if sys.argv[1:]!=['worker']:
+        sys.exit(supervise())
+    # Le processus enfant n'est lancé que par le superviseur.
+    try:
+        worker()
+    except Exception as exc:
+        import traceback
+        save('error.json',dict(kind=type(exc).__name__,lines=[t.lineno for t in
+            traceback.extract_tb(exc.__traceback__) if Path(t.filename).name=='check.py']))
+        sys.exit(1)

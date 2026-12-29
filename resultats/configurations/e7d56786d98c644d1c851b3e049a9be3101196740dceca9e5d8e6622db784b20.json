@@ -1,0 +1,75 @@
+{
+  "corpus": {
+    "role": "public",
+    "versions": "inclure"
+  },
+  "extraction": {
+    "methode": "naive"
+  },
+  "decoupage": {
+    "strategie": "fixe",
+    "taille": 800,
+    "recouvrement": 120
+  },
+  "representation": {
+    "encodeur": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "dimensions": 384,
+    "normaliser": true,
+    "lot": 4,
+    "peripherique": "cpu"
+  },
+  "index": {
+    "type": "exact",
+    "moteur": "IndexFlatIP"
+  },
+  "recherche": {
+    "mode": "hybride",
+    "k": 5,
+    "k_candidats": 10,
+    "bm25": {
+      "k1": 1.5,
+      "b": 0.75
+    },
+    "fusion": {
+      "methode": "rrf",
+      "k_rrf": 60
+    }
+  },
+  "reclassement": {
+    "actif": false
+  },
+  "generation": {
+    "fournisseur": "local",
+    "modele": "qwen2.5:1.5b",
+    "prompt": "P0",
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512,
+    "num_thread": 2
+  },
+  "evaluation": {
+    "jeu": "dev",
+    "profondeur": 10,
+    "graine": 131415,
+    "tirages": 10000
+  },
+  "ablation": {
+    "complet": {
+      "nom": "B3",
+      "mode": "hybride"
+    },
+    "variantes": {
+      "B1": {
+        "mode": "dense"
+      },
+      "B2": {
+        "mode": "bm25"
+      },
+      "D10": {
+        "k_candidats": 10
+      }
+    }
+  }
+}

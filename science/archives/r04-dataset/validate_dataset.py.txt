@@ -1,0 +1,180 @@
+import sys,os,re,hashlib,json,unicodedata,random,math,csv,itertools,collections,io
+from pathlib import Path
+import pymupdf
+from pydantic import BaseModel,ConfigDict,Field,TypeAdapter,ValidationError,StrictBool
+from typing import Literal
+B=Path('D:/RAG/experiments/r04-corpus-final')
+O=B.parent/'r04-dataset'
+def H(b):return hashlib.sha256(b).hexdigest()
+def read(p):return json.loads(p.read_text(encoding='utf-8'))
+def norm(s):return ' '.join(unicodedata.normalize('NFKC',s).casefold().split())
+def dump(p,d):p.write_text(json.dumps(d,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf8')
+def corpus():
+ global docs,units,hashes
+ docs={};units={};hashes={}
+ for f in ['manifeste.json','family_groups.json']:
+  hashes[f]=H((B/f).read_bytes())
+ fam=read(B/'family_groups.json')['families']
+ for a in read(B/'manifeste.json')['documents']:
+  i=a['document_id'];docs[i]=a
+  p=(B/a['relative_path']).resolve()
+  if not p.is_relative_to((B/'documents').resolve()):raise ValueError()
+  b=p.read_bytes();hashes[i]=H(b)
+  if hashes[i]!=a['sha256'] or i not in fam[a['family_id']]:raise ValueError()
+  if a['format']=='pdf':
+   with pymupdf.open(stream=b,filetype='pdf') as d:units[i]=[x.get_text('text',sort=True).strip() for x in d]
+  else:units[i]=b.decode('utf-8-sig').splitlines()
+ if len(docs)!=24 or len(fam)!=19:raise ValueError()
+Cat=Literal['factual','paraphrase','technical','multi_evidence','interdocument','ambiguous','unanswerable']
+Class=Literal['compatible','contradiction','potentially_outdated','context_difference','insufficient_evidence']
+Split=Literal['DEV','TEST']
+Lang=Literal['fr','en']
+counts=dict(zip(Cat.__args__,[20,15,15,15,10,5,20]))
+class Base(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True,str_min_length=1)
+class Proof(Base):
+ document_id:str
+ page:int|None=Field(ge=1)
+ line:int|None=Field(ge=1)
+ start:int=Field(ge=0)
+ end:int=Field(gt=0)
+ quote:str
+class Q(Base):
+ question_id:str
+ question:str
+ language:Lang
+ category:Cat
+ answerable:StrictBool
+ expected_answer:str|None
+ acceptable_answers:list[str]
+ evidence:list[Proof]
+ difficulty:Literal['easy','medium','hard']
+ family_ids:list[str]=Field(min_length=1)
+ question_group_id:str
+ split:Split
+ validation_status:Literal['candidate']
+ clarification:str|None
+ paraphrase_of:str|None
+ answer_mode:Literal['extractive','clarify','abstain']
+class Pair(Base):
+ comparison_id:str
+ language:Lang
+ category:Class
+ provenance:Literal['synthetic']
+ scenario_id:str
+ left:str
+ right:str
+ rationale:str
+ split:Split
+ validation_status:Literal['candidate']
+class Dataset(Base):
+ questions:list[Q]=Field(min_length=100,max_length=100)
+ comparisons:list[Pair]=Field(min_length=50,max_length=50)
+def schema():return {'$schema':'https://json-schema.org/draft/2020-12/schema',**Dataset.model_json_schema()}
+def split_map(q,p):
+ # Enumeration par famille. Priorité à la taille, puis aux écarts par strate et par langue.
+ fs=sorted({a['question_group_id'] for a in q})
+ rng=random.Random(42);rng.shuffle(fs)
+ def vec(L):
+  return [len(L)]+[sum(a['category']==k for a in L) for k in counts]+[sum(a['language']=='fr' for a in L)]+[sum(a['category']==k and a['language']==l for a in L) for k in counts for l in ['fr','en']]
+ vs=[vec([a for a in q if a['question_group_id']==f]) for f in fs];total=vec(q)
+ best=None
+ for z in itertools.combinations(range(len(fs)),6):
+  if sum(vs[i][0] for i in z)!=30:continue
+  v=[sum(col) for col in zip(*(vs[i] for i in z))]
+  d=[abs(10*x-3*y) for x,y in zip(v,total)]
+  score=(sum(x==0 for x in v[1:8]),sum(d[1:8]),d[8],sum(d[9:]))
+  if best is None or score<best[0]:best=score,z
+ if not best:raise ValueError('split')
+ test={fs[i] for i in best[1]}
+ scenarios=sorted({a['scenario_id'] for a in p});rng.shuffle(scenarios)
+ return {f:'TEST' if f in test else 'DEV' for f in fs}|{f:'TEST' if f in scenarios[:3] else 'DEV' for f in scenarios}
+def manifest(q,p):
+ return dict(seed=42,method='6/19 families, 30 questions, minimize missing categories then L1 by category, language, joint strata. Seeded tie order. 3/10 synthetic scenarios.',groups=split_map(q,p),questions={a['question_id']:a['split'] for a in q},comparisons={a['comparison_id']:a['split'] for a in p})
+def statistics(q,p):
+ def calc(L,labels):
+  return {k:{s:{l:sum(a['category']==k and a['language']==l and a['split']==s for a in L) for l in Lang.__args__} for s in Split.__args__} for k in labels}
+ ev=[e for a in q for e in a['evidence']]
+ return dict(questions=calc(q,counts),comparisons=calc(p,Class.__args__),proofs=len(ev),distinct_proofs=len({(e['document_id'],e['page'],e['line'],e['start'],e['end']) for e in ev}),evidence_documents=dict(collections.Counter(e['document_id'] for e in ev)),families=len(set(f for a in q for f in a['family_ids'])),answerable=sum(a['answerable'] for a in q),languages={s:dict(collections.Counter(a['language'] for a in q if a['split']==s)) for s in Split.__args__},difficulty=dict(collections.Counter(a['difficulty'] for a in q)),status='candidate')
+def answers(ev):
+ # Extractive, espaces normalisés. L'original reste dans quote.
+ s='\n'.join(' '.join(e['quote'].split()) for e in ev)
+ return s,[s]
+
+def validate(root,write=False):
+ corpus()
+ errors=[];warnings=[];checks=collections.Counter()
+ def check(ok,key,i=None):
+  checks[key]+=1
+  if not ok:errors.append(dict(check=key,id=i))
+ def load(f):return read(root/f)
+ sm=load('split_manifest.json')
+ check(load('dataset_schema.json')==schema(),'schema_matches_model')
+ q=load('questions.json');p=load('comparisons.json')
+ Dataset.model_validate(dict(questions=q,comparisons=p))
+ check(hashes==sm['source_sha256'],'corpus_sha256')
+ for f in ['questions.json','comparisons.json','dataset_schema.json','dataset_statistics.json','validate_dataset.py']:
+  check(H((root/f).read_bytes())==sm['file_sha256'][f],'file_sha256',f)
+ for k,v in manifest(q,p).items():check(sm[k]==v,'seed42_'+k)
+ check(statistics(q,p)==load('dataset_statistics.json'),'statistics')
+ check(collections.Counter(a['category'] for a in q)==counts,'question_distribution')
+ check(collections.Counter(a['category'] for a in p)=={k:10 for k in Class.__args__},'comparison_distribution')
+ by={a['question_id']:a for a in q}
+ check(set(by)=={'Q%03d'%i for i in range(1,101)},'question_ids')
+ check({a['comparison_id'] for a in p}=={'C%03d'%i for i in range(1,51)},'comparison_ids')
+ check(len({re.sub(r'[\W_]+','',norm(a['question'])) for a in q})==100,'normalized_unique')
+ own={};used=set();dupe=set()
+ for a in q:
+  i=a['question_id'];ev=a['evidence'];cat=a['category'];fs=a['family_ids']
+  check(len(fs)==1 and fs[0] in {d['family_id'] for d in docs.values()} and a['question_group_id']=='F-'+fs[0],'family',i)
+  for key in [*fs,a['question_group_id']]:
+   check(own.setdefault(key,a['split'])==a['split'],'no_group_leak',i)
+  yes=cat not in ('unanswerable','ambiguous')
+  check(a['answerable']==yes and a['answer_mode']==('extractive' if yes else 'clarify' if cat=='ambiguous' else 'abstain'),'answer_mode',i)
+  check(bool(a['clarification'])==(cat=='ambiguous'),'clarification',i)
+  check(len(ev)==(2 if cat in ('multi_evidence','interdocument') else int(yes)),'evidence_count',i)
+  check(len({e['document_id'] for e in ev})==(2 if cat=='interdocument' else int(yes)),'evidence_scope',i)
+  check((a['expected_answer'],a['acceptable_answers'])==(answers(ev) if ev else (None,[])),'extractive_answer',i)
+  ref=a['paraphrase_of']
+  if cat=='paraphrase':
+   z=by.get(ref)
+   check(z and z['category']=='factual' and z['evidence']==ev and z['split']==a['split'] and z['question_group_id']==a['question_group_id'],'paired_paraphrase',i)
+  else:check(ref is None,'no_parent',i)
+  for e in ev:
+   d=e['document_id'];used.add(d)
+   check(d in docs,'document_id',i)
+   if d not in docs:continue
+   check(docs[d]['family_id'] in fs,'source_family',i)
+   pdf=docs[d]['format']=='pdf';n=e['page'] if pdf else e['line']
+   check(bool(n) and n<=len(units[d]) and e['line' if pdf else 'page'] is None,'location',i)
+   if not n or n>len(units[d]):continue
+   s=units[d][n-1];x,y=e['start'],e['end']
+   check(x<y<=len(s) and s[x:y]==e['quote'] and bool(e['quote'].strip()),'exact_quote',i)
+   key='proof:'+H(norm(e['quote']).encode())
+   check(own.setdefault(key,a['split'])==a['split'],'no_proof_leak',i)
+   if re.search(r'[\w.+-]+@[\w.-]+\.\w+|\b\d{3}[ .-]\d{3}[ .-]\d{4}\b',e['quote']):warnings.append([i,'contact_pattern'])
+  if len(ev)==2:
+   l,r=ev
+   check(norm(l['quote'])!=norm(r['quote']) and (any(l[k]!=r[k] for k in ('document_id','page','line')) or l['end']<=r['start'] or r['end']<=l['start']),'distinct_spans',i)
+ check(used==set(docs),'all_documents')
+ for a in p:
+  i=a['comparison_id'];key=a['scenario_id'];t=tuple(sorted([norm(a['left']),norm(a['right'])]))
+  check(own.setdefault(key,a['split'])==a['split'],'scenario_disjoint',i)
+  check(t not in dupe and t[0]!=t[1],'unique_pair',i);dupe.add(t)
+  for x in t:check(own.setdefault('text:'+x,a['split'])==a['split'],'no_synthetic_leak',i)
+ for L,n in [(q,30),(p,15)]:
+  check(sum(a['split']=='TEST' for a in L)==n,'split_size')
+  check(all({a['split'] for a in L if a['category']==k}=={'DEV','TEST'} for k in {a['category'] for a in L}),'strata')
+ with (root/'human_review.csv').open(encoding='utf-8-sig',newline='') as f:rows=list(csv.DictReader(f))
+ check(len(rows)==150 and {x['id'] for x in rows}==set(by)|{a['comparison_id'] for a in p},'review_ids')
+ return dict(structural_pass=not errors,checks=dict(checks),errors=errors,warnings=warnings,semantic_validation='pending_human_review',frozen=False,external_transfer=False)
+def main():
+ root=Path(__file__).resolve().parent
+ try:result=validate(root)
+ except ValidationError as exc:
+  result=dict(structural_pass=False,errors=[dict(check='schema',location=list(x['loc']),type=x['type']) for x in exc.errors(include_input=False,include_url=False)][:100],frozen=False)
+ except Exception as exc:result=dict(structural_pass=False,errors=[dict(check='integrity_or_read',type=type(exc).__name__)],frozen=False)
+ if '--write-report' in sys.argv:dump(root/'validation_report.json',result)
+ print('PASS' if result['structural_pass'] else 'FAIL',len(result['errors']))
+ return 0 if result['structural_pass'] else 1
+if __name__=='__main__':sys.exit(main())

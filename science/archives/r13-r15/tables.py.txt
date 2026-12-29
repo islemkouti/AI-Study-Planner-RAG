@@ -1,0 +1,20 @@
+from study import *
+with open('TABLEAUX.md','x',encoding='utf8') as f:
+    def put(*args):print(*args,file=f)
+    def line(*v):put('| '+' | '.join(str(x) for x in v)+' |')
+    def title(t,s):
+        put('\n## '+t+'\n')
+        line(*s.split());line(*['---']*len(s.split()))
+    def fmt(n):return '—' if n==None else f'{100*n:.2f}'
+    a=load('global.json')
+    put('# DEV · Résultats en pourcentage sauf compte et coût')
+    title('Recherche et réponse','Système EM53 F1₅₃ Action70 R5₅₀ MRR5₅₀ nDCG5₅₀ Complets/53 Exact.cit. n Couverture50')
+    for r in a:line(r['model'],*[fmt(r[k]) for k in ('em','f1','action','recall@5','rr@5','ndcg@5')],r['full'] if r['full']!=None else '—',fmt(r['accuracy']),r['n_accuracy'],fmt(r['coverage']))
+    title('Comportement et ressources','Système Justifiés/14 Injustifiés/53 Clarifications/3 JSON Cohérence P50_s P95_s Entrée Sortie Libre_min_Mio')
+    for r in a:line(r['model'],r['justified'],r['unjustified'],r['clarified'],fmt(r['valid_json']),fmt(r['coherent']),round(r['ms_p50']/1000,2),round(r['ms_p95']/1000,2),r['inp'],r['out'],r['min_free'])
+    title('Contributions lexicales exploratoires · points','Départ Arrivée Différence IC_inf IC_sup Gain_relatif_% Lecture_IC')
+    for t in load('stats.json')['ablations']:
+        if t['metric']=='f1':line(t['before'],t['after'],*[round(t[k],2) for k in ('delta','low','high','relative_pct')],'positive' if t['low']>0 else 'négative' if t['high']<0 else 'identique' if t['increase']==t['decrease']==0 else 'non concluante')
+    title('Actions et alertes · comptes non exclusifs','Système Manqué Tardif Partiel Réponse_interdite Sans_citation Lacune_cit. Structure')
+    for r in a:line(r['model'],*[r[k] if r[k]!=None else '—' for k in ('miss','late','incomplete','unsafe','unreferenced','citation_gap','invalid_structure')])
+    for fig in ['f1','retrieval','effects','tradeoff','citations','cost']:put(f'\n![{fig}]({fig}.svg)')

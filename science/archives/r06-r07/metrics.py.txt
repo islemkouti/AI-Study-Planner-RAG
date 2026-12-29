@@ -1,0 +1,67 @@
+from common import *
+def scores(spans,hits):
+    relevant=set.union(*spans)
+    v=[int(k in relevant) for k in hits]
+    a={}
+    for k in (1,3,5):
+        a['r'+str(k)]=sum(v[:k])/len(relevant) if relevant else 0
+        a['p'+str(k)]=sum(v[:k])/k
+    a['mrr']=next((1/j for j,x in enumerate(v,1) if x),0)
+    a['ndcg']=sum(r/math.log2(j+2) for j,r in enumerate(v))/sum(1/math.log2(j+2) for j in range(min(5,len(relevant)))) if relevant else 0
+    return a
+def evaluate(kind,data):
+    dest=Path(kind)
+    ch=load(dest/'chunks.json')
+    require(ch==chunks(data,kind))
+    runs=load(dest/'rank.json')
+    engine=e.Engine.__new__(e.Engine)
+    engine.by_id={k:text(data,x) for k,x in ch.items()}
+    engine.keys={}
+    for k,x in ch.items():
+        engine.keys.setdefault((x['doc'],x['page']!=None,x['page'] or x['line']),[]).append(k)
+    rows=[]
+    stats=[]
+    for mode in ('B1','B3'):
+        ranks={r['id']:r for r in runs if r['mode']==mode}
+        for q in qs:
+            if not q['evidence']: continue
+            id=q['question_id']
+            hits=ranks[id]['hits']
+            spans=gold(q,ch)
+            orig=engine.gold(q)
+            require(all(spans))
+            if hist[id,mode]['mapping']=='ok':
+                if orig:
+                    a=scores(orig,hits)
+                    rows.append(dict(kind=kind,mode=mode,scope='exact_available',id=id,**a))
+                    if kind=='C0':
+                        for key,name in zip(a,['recall@1','precision@1','recall@3','precision@3','recall@5','precision@5','rr@5','ndcg@5']):
+                            require(abs(a[key]-hist[id,mode]['metrics'][name])<1e-8)
+                rows.append(dict(kind=kind,mode=mode,scope='fixed50_zero',id=id,**scores(orig or [set()],hits)))
+            fracs=[coverage(v,[ch[h] for h in hits]) for v in q['evidence']]
+            require(all(coverage(v,ch.values())==1 for v in q['evidence']))
+            rows.append(dict(kind=kind,mode=mode,scope='interval53',id=id,**scores(spans,hits),
+                full=sum(f==1 for f in fracs),partial=sum(0<f<1 for f in fracs),all_full=int(min(fracs)==1),
+                any_hit=int(max(fracs)>0),mean_fraction=statistics.mean(fracs)))
+        for scope in ('exact_available','fixed50_zero','interval53'):
+            group=[x for x in rows if x['scope']==scope and x['mode']==mode]
+            stat=dict(kind=kind,mode=mode,scope=scope,n=len(group))
+            for key in list(group[0])[4:]:
+                stat[key]=sum(x[key] for x in group) if key in ('full','partial','all_full','any_hit') else statistics.mean(x[key] for x in group)
+            stat.update({'ms_'+k:v for k,v in dist([r['ms'] for r in ranks.values()]).items()})
+            stats.append(stat)
+    return rows,stats
+if __name__=='__main__':
+    data=units()
+    rows=[];stats=[]
+    for kind in configs:
+        a,b=evaluate(kind,data);rows+=a;stats+=b
+    csv('retrieval.csv',stats)
+    csv('qa_retrieval.csv',rows)
+    dump('retrieval.json',stats)
+    rank=[s for s in stats if s['scope']=='interval53' and s['mode']=='B3' and s['kind']!='C0' and load(s['kind']+'/stats.json')['over']==0]
+    best=max(rank,key=lambda s:(s['all_full'],s['full'],s['ndcg'],s['mrr'],-s['ms_mean']))
+    dump('selection.json',best)
+    for s in stats:
+        if s['scope']=='interval53':print(s['kind'],s['mode'],*[round(s[k],4) for k in ['full','partial','all_full','r5','mrr','ndcg','ms_mean']])
+    print('selected',best['kind'])

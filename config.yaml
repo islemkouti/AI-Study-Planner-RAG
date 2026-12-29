@@ -1,0 +1,50 @@
+# Bloc A. Le seul périmètre accepté est DEV.
+corpus: {role: public, versions: inclure}
+extraction: {methode: naive}
+decoupage: {strategie: fixe, taille: 800, recouvrement: 120}
+representation:
+  encodeur: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+  dimensions: 384
+  normaliser: true
+  lot: 4
+  peripherique: cpu
+index: {type: exact, moteur: IndexFlatIP}
+recherche:
+  mode: dense
+  k: 5
+  k_candidats: 40
+  bm25: {k1: 1.5, b: 0.75}
+  fusion: {methode: rrf, k_rrf: 60}
+reclassement: {actif: false}
+# Mémoire du contrat génératif. Les quatre commandes ne génèrent aucune réponse.
+generation:
+  fournisseur: local
+  modele: 'qwen2.5:1.5b'
+  prompt: P0
+  temperature: 0
+  seed: 42
+  num_ctx: 4096
+  num_predict: 512
+  num_thread: 2
+  # Les règles ci-dessous concernent le serveur pédagogique uniquement.
+  politique: signaler
+  seuil_couverture: 0.6
+evaluation:
+  jeu: dev
+  profondeur: 10
+  graine: 131415
+  tirages: 10000
+  seuils: {rappel@5: 0.81, mrr: 0.67, ndcg@10: 0.72}
+mcp:
+  nom: studyverify
+  role_max: interne
+  k_max: 20
+  longueur_extrait: 1500
+# B3 est le point de comparaison de la fusion. Le candidat reste B1.
+ablation:
+  complet: {nom: B3, mode: hybride}
+  variantes:
+    B1: {mode: dense}
+    B2: {mode: bm25}
+    D10: {k_candidats: 10}

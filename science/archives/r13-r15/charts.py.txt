@@ -1,0 +1,47 @@
+from study import *
+from html import escape
+a=load('global.json')
+def start(title,sub):
+    global v
+    v=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 610" font-family="Segoe UI, sans-serif"><rect width="980" height="610" fill="#f4f7fb"/>']
+    label(28,42,title,26);label(28,74,sub)
+def label(x,y,t,size=16,col='#16344b'):
+    v.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{col}">{escape(str(t))}</text>')
+def line(x,y,u,w,c='#b7c6d2',s=1):
+    v.append(f'<path d="M{x} {y} L{u} {w}" stroke="{c}" stroke-width="{s}"/>')
+def finish(f):
+    with open(f+'.svg','x',encoding='utf8') as file:file.write(''.join(v)+'</svg>')
+colors=['#006d77','#4869ad','#bd542e']
+for f,title,keys,labels in [
+('f1','Qualité lexicale · 53 questions',['f1','em'],['F1 (%)','Exact Match (%)']),
+('retrieval','Recherche · 50 questions alignées',['recall@5','rr@5','ndcg@5'],['Recall@5 (%)','MRR@5 (%)','nDCG@5 (%)']),
+('citations','Citations · 50 questions alignées',['accuracy','coverage'],['Exactitude conditionnelle (%)','Couverture (%)']),
+('cost','Coût observé · sessions distinctes',['ms_p50','ms_p95','tokens'],['P50 génération (s)','P95 génération (s)','Total tokens (milliers)'])]:
+    start(title,'DEV   /   Les barres partent de zéro. Chaque colonne de coût utilise sa propre échelle.')
+    for j,k in enumerate(keys):
+        x=179+j*260;label(x,120,labels[j],16,colors[j])
+        values=[(r['inp']+r['out'])/1000 if k=='tokens' else None if r[k]==None else r[k]/1000 if f=='cost' else 100*r[k] for r in a]
+        for i,m in enumerate(values):
+            y=155+44*i
+            if not j:label(26,y+5,a[i]['model'])
+            if m!=None:line(x,y,x+166*m/(max(values) if f=='cost' else 100),y,colors[j],12)
+            label(x+175,y+5,'—' if m==None else f'{m:.2f}')
+    finish(f)
+start('Effet sur le F1 lexical · 53 questions','Différence en points avec IC bootstrap groupé à 95 %   /   Comparaisons exploratoires')
+for n in range(-10,31,10):
+    x=460+12*n;line(x,115,x,570,'#37566e' if not n else '#ccd7df');label(x-9,106,n)
+for i,r in enumerate(t for t in load('stats.json')['ablations'] if t['metric']=='f1'):
+    y=143+i*43;label(22,y+5,r['before']+' → '+r['after'])
+    x,l,h=[460+12*r[k] for k in ['delta','low','high']]
+    col=colors[0] if l>460 else colors[2] if h<460 else colors[1]
+    line(l,y,h,y,col,4);line(x,y-8,x,y+8,col,7);label(873,y+5,"%+.2f"%r['delta'])
+finish('effects')
+start('Réponses et abstentions','F1 lexical sur 53 QA (%)   /   Nombre de refus justifiés sur 14 en abscisse')
+for n in range(0,46,5):
+    y=550-n*9;line(62,y,870,y);label(25,y+4,n)
+for n in range(15):label(64+n*53,580,n)
+for i,r in enumerate(a):
+    x=70+r['justified']*53;y=550-r['f1']*900
+    u,w=[(-54,25),(20,-20),(22,18),(-154,11),(-154,39),(-154,-16),(20,6),(15,-15),(20,4),(14,18)][i]
+    line(x,y,x+u,w+y,'#7497ab');line(x,y-4,x,y+4,colors[i%3],8);label(x+u,y+w,r['model'])
+finish('tradeoff')

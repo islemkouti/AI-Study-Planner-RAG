@@ -1,0 +1,38 @@
+from pack import *
+import xml.etree.ElementTree as ET
+def svg(path,title,sub,body,h):
+    content=f'<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="{h}" viewBox="0 0 1170 {h}"><rect width="100%" height="100%" fill="#f3f6fb"/><g fill="#152943" font-family="Segoe UI,Arial,sans-serif"><text x="40" y="40" fill="#00736a" font-size="16" font-weight="bold" letter-spacing="3">AI STUDY PLANNER    /    DEV    •    R10 – R12</text><text x="40" y="88" font-size="34" font-weight="700">{title}</text><text x="40" y="124" font-size="17">{sub}</text>'+body+'</g></svg>'
+    ET.fromstring(content)
+    with open(path+'.svg','x',encoding='utf8') as f:f.write(content)
+def grid(path,title,sub,rows,cols):
+    parts=[]
+    for j,(label,key,scale,fmt) in enumerate(cols):
+        x=40+366*j
+        parts.append(f'<rect x="{x}" y="150" width="352" height="{72+len(rows)*42}" fill="white" rx="12"/><text x="{x+16}" y="188" font-size="18" font-weight="bold">{label}</text>')
+        for n,row in enumerate(rows):
+            y=210+42*n;v=row[key];model=row['model']
+            color=('#a46223' if 'R12' in model else '#06746b' if 'CT' in model else '#2b60a0' if model=='D10' else '#687a93')
+            parts.append(f'<text x="{x+13}" y="{y+15}" font-size="14">{model}</text>')
+            if v!=None:parts.append(f'<rect x="{x+112}" y="{y}" width="153" height="19" fill="#ecf0f5"/><rect x="{x+112}" y="{y}" width="{153*v/scale}" height="19" fill="{color}"/>')
+            parts.append(f'<text x="{x+337}" y="{y+15}" text-anchor="end">{fmt(v) if v!=None else "—"}</text>')
+    svg(path,title,sub,''.join(parts),250+len(rows)*42)
+pct=lambda x:f'{x*100:.1f} %'.replace('.',',')
+data=load('combined.json')
+grid('quality','Qualité des réponses et des citations','Échelles de 0 à 100 %. Les citations sans objet sont marquées par un tiret. R12 réutilise les sorties du prompt retenu.',data,
+     [('F1 lexical • 53 QA','f1',1,pct),('Action correcte • 70 QA','action_correct',1,pct),('Couverture • 50 QA','coverage50',1,pct)])
+grid('abstentions','Quand le système s’abstient','Une valeur élevée est souhaitée uniquement au centre. À droite, le nombre de contextes complets varie entre systèmes.',data,
+     [('Refus à tort sur 53','false_refusal',53,str),('Refus attendus sur 14','true_refusal',14,str),('Refus avec preuves • sur 53','full_refusal',53,str)])
+labels=protocol()['labels']
+names=dict(compatible='Compat.',context_difference='Contexte',contradiction='Contrad.',insufficient_evidence='Preuves',potentially_outdated='Datation')
+out=[]
+for j,(key,r) in enumerate(load('classification.json').items()):
+    x=40+558*j
+    out.append(f'<text x="{x}" y="184" font-size="22" font-weight="bold">{["Simple","Améliorée"][j]} · {r["correct"]}/35 · macro-F1 {pct(r["macro_f1"])}</text>')
+    for a,c in enumerate(labels):
+        out.append(f'<text x="{x+126+82*a}" y="230" font-size="14" text-anchor="middle">{names[c]}</text><text x="{x}" y="{274+62*a}" font-size="15">{names[c]}</text>')
+        for b,t in enumerate(labels):
+            n=r['matrix'][c][t]
+            color='#007769' if a==b else '#a34e26'
+            ink='white' if n>=4 else '#16273e'
+            out.append(f'<rect x="{x+86+82*b}" y="{242+62*a}" width="79" height="59" fill="{color}" fill-opacity="{.04+.96*n/7}"/><text x="{x+126+82*b}" y="{279+62*a}" text-anchor="middle" font-size="21" fill="{ink}">{n}</text>')
+svg('confusion','Classification des comparaisons synthétiques','Lignes : classes de référence. Colonnes : classes prédites. Sept cas par classe. Sorties invalides détaillées dans le CSV.',''.join(out),595)

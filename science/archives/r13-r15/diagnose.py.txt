@@ -1,0 +1,15 @@
+from analyse import *
+def diagnostic():
+    data=setup();a=[]
+    for id,q in Q.items():
+        if q['answer_mode'] not in ('abstain','clarify'):continue
+        hits,s,sim=item(id,data)
+        p0,p1=[raw('CT1-'+p,id)['prediction'] for p in ('P0','P1')]
+        p=guard(p1,s)
+        words=lambda x:{w for w in tokenize(x) if len(w)>3 or w.isnumeric()}
+        t=words(p['text']);c=words(' '.join(s[k] for k in p['citations']))
+        a.append(dict(id=id,expected=q['answer_mode'],p0=p0['action'],p1=p1['action'],r12=p['action'],technical=not inspect_output(p,s),citations=len(p['citations']),best=max(sim.values()),cited=max((sim[k] for k in p['citations']),default=None),lexical=len(t&c)/len(t) if t and c else None,similarities=list(sim.values())))
+    csv('diagnostic.csv',a)
+    csv('confusion.csv',table(OLD/'confusion.csv'))
+    for r in a:print(*list(r.values())[:7],*[round(v,3) if v!=None else '-' for v in list(r.values())[7:10]])
+if __name__=='__main__':diagnostic()

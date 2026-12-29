@@ -1,0 +1,23 @@
+from base import *
+from retrieve import Small,rss
+import numpy as np
+from time import perf_counter as clock
+require(signature()==load('registration.json')['protocol_sha'])
+verify_all()
+require(not Path('queries.npy').exists())
+for name,info in model['files'].items():
+    with (mp/name).open('rb') as f: require(hashlib.file_digest(f,'sha256').hexdigest()==info['sha256'])
+start=clock();encdr=Small()
+encdr._encode(['objet imaginaire'])
+warm=clock()-start
+vectors=[];rows=[]
+for q in qs:
+    mem()
+    t=clock();v=encdr._encode([q['question']]);ms=(clock()-t)*1000
+    require(v.shape==(1,384) and abs(np.linalg.norm(v)-1)<1e-5)
+    vectors.append(v[0])
+    rows.append(dict(id=q['question_id'],ms=ms,rss=rss(),free=ram()[0],tokens=len(enc(q['question']).ids)))
+np.save('queries.npy',np.array(vectors))
+dump('encoding.json',dict(warm_s=warm,rows=rows,limit=encdr._model.max_seq_length,model=model['revision'],
+    digest=sha(Path('queries.npy').read_bytes())))
+print(warm,dist([r['ms'] for r in rows]),max(r['tokens'] for r in rows))

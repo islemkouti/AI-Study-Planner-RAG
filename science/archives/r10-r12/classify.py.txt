@@ -1,0 +1,36 @@
+from run import *
+def classify(obj,labels):
+    return obj['category'] if isinstance(obj,dict) and set(obj)=={'category'} and obj['category'] in labels else 'INVALID'
+def matrix(pairs,labels):
+    counts={k:{t:0 for t in labels+['INVALID']} for k in labels}
+    for expected,pred in pairs:counts[expected][pred]+=1
+    f={}
+    for k in labels:
+        tp=counts[k][k];pos=sum(counts[k].values());pred=sum(row[k] for row in counts.values())
+        f[k]=2*tp/(pos+pred) if pos+pred else 0
+    return dict(accuracy=sum(g==p for g,p in pairs)/len(pairs),macro_f1=average(list(f.values())),per_class=f,matrix=counts)
+def prompt_data(x):
+    return json.dumps(dict(left=x['left'],right=x['right']),ensure_ascii=False)
+def main():
+    preflight()
+    dest=Path('classification');dest.mkdir(exist_ok=True)
+    prompts=load('classification_prompts.json')
+    labels=protocol()['labels']
+    schema=dict(type='object',properties=dict(category=dict(type='string',enum=labels)),required=['category'],additionalProperties=False)
+    rows=[]
+    for j,x in enumerate(comparisons(),1):
+        id=x['comparison_id']
+        for name in (['simple','improved'] if j%2 else ['improved','simple']):
+            r=call(dest/(id+'-'+name+'.json'),prompts[name],prompt_data(x),schema)
+            label=classify(r['prediction'],labels)
+            rows.append(dict(id=id,variant=name,expected=x['category'],pred=label,valid_json=r['valid_json'],schema=label!='INVALID',
+                correct=label==x['category'],ms=r['ms'],inp=r['inp'],out=r['out'],free=r['free']))
+        if j%10==0:print('classification',j,flush=True)
+    stats={};conf=[]
+    for name in prompts:
+        a=[r for r in rows if r['variant']==name]
+        stats[name]=matrix([(r['expected'],r['pred']) for r in a],labels)
+        stats[name].update(valid_json=sum(r['valid_json'] for r in a),schema=sum(r['schema'] for r in a),correct=sum(r['correct'] for r in a))
+        for k,row in stats[name]['matrix'].items():conf.append(dict(variant=name,reference=k,**row))
+    csv('classification.csv',rows);csv('confusion.csv',conf);dump('classification.json',stats)
+if __name__=='__main__':main()

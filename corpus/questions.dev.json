@@ -1,0 +1,2424 @@
+[
+  {
+    "id": "Q001",
+    "jeu": "dev",
+    "question": "Which problem set is identified in the introductory algorithms handout?",
+    "type": "factual",
+    "langue": "en",
+    "reponse_attendue": "Problem Set 2",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-algo-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 0,
+        "fin": 245
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "algo-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-algo-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q002",
+    "jeu": "dev",
+    "question": "What performance goal motivates the use of parallel databases?",
+    "type": "factual",
+    "langue": "en",
+    "reponse_attendue": "To achieve higher performance than is possible with a single computer.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-bases-paralleles",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 78,
+        "fin": 138
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "bases-paralleles"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-bases-paralleles",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q003",
+    "jeu": "dev",
+    "question": "Quel système les bibliothèques de SmallTownX veulent-elles mettre en place ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "Un nouveau système électronique de location.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-java-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 0,
+        "fin": 97
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "java-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-java-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q004",
+    "jeu": "dev",
+    "question": "What operation does the opening elimination exercise ask the student to perform on the equations?",
+    "type": "factual",
+    "langue": "en",
+    "reponse_attendue": "Subtract a multiple of the first equation from the second equation.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-maths-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 42,
+        "fin": 227
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "elimination"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-elimination",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q006",
+    "jeu": "dev",
+    "question": "Quel paradigme de modélisation le devoir fait-il pratiquer en construisant des diagrammes de transition et des grammaires ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "Le paradigme des machines à états.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-modelisation-td",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 141,
+        "fin": 379
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "modelisation-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-modelisation-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q009",
+    "jeu": "dev",
+    "question": "What illusion does a time-sharing system give to each process?",
+    "type": "factual",
+    "langue": "en",
+    "reponse_attendue": "Each process has the illusion of running on its own independent virtual machine.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-temps-reel",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 109,
+        "fin": 220
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "temps-reel"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-temps-reel",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q010",
+    "jeu": "dev",
+    "question": "Quel est le rôle principal du DNS ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "Le DNS traduit les noms de domaine en adresses IP.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dns",
+        "extrait": "La fonction la plus importante du DNS est la traduction des noms de domaine conviviaux pour les humain·e·s (comme mozilla.org) en une adresse IP numérique (comme [adresse IP omise]) ; ce processus d'association d'un nom de domaine à l'adresse IP appropriée est appelé résolution DNS (DNS lookup).",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 296
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q013",
+    "jeu": "dev",
+    "question": "Que signifie le sigle CDN et que désigne-t-il ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-cdn",
+        "extrait": "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 109
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits."
+      ],
+      "difficulty": "easy",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q014",
+    "jeu": "dev",
+    "question": "Quel est le rôle de HTTP sur le Web ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "L'Hypertext Transfer Protocol (HTTP) (Protocole de transfert hypertexte) est un protocole de base qui autorise le transfert de fichiers sur le web, typiquement entre un navigateur web et un serveur afin que des utilisateurs puissent les consulter.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-http",
+        "extrait": "L'Hypertext Transfer Protocol (HTTP) (Protocole de transfert hypertexte) est un protocole de base qui autorise le transfert de fichiers sur le web, typiquement entre un navigateur web et un serveur afin que des utilisateurs puissent les consulter.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 247
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "L'Hypertext Transfer Protocol (HTTP) (Protocole de transfert hypertexte) est un protocole de base qui autorise le transfert de fichiers sur le web, typiquement entre un navigateur web et un serveur afin que des utilisateurs puissent les consulter."
+      ],
+      "difficulty": "easy",
+      "family_ids": [
+        "http-cors"
+      ],
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q015",
+    "jeu": "dev",
+    "question": "Que représente le DOM pour un document ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "Le DOM (Document Object Model en anglais) est une API qui représente et permet d'interagir avec tout document de langage de balisage basé sur HTML ou XML.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dom",
+        "extrait": "Le DOM (Document Object Model en anglais) est une API qui représente et permet d'interagir avec tout document de langage de balisage basé sur HTML ou XML.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 154
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Le DOM (Document Object Model en anglais) est une API qui représente et permet d'interagir avec tout document de langage de balisage basé sur HTML ou XML."
+      ],
+      "difficulty": "easy",
+      "family_ids": [
+        "dom-js"
+      ],
+      "question_group_id": "F-dom-js",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q016",
+    "jeu": "dev",
+    "question": "Que signifie l’accessibilité dans le contexte du Web ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "L'accessibilité (parfois abrégée en A11Y pour accessibility en anglais) désigne le fait de permettre au plus grand nombre d'utiliser des sites web, y compris les personnes ayant des capacités limitées.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-accessibility",
+        "extrait": "L'accessibilité (parfois abrégée en A11Y pour accessibility en anglais) désigne le fait de permettre au plus grand nombre d'utiliser des sites web, y compris les personnes ayant des capacités limitées.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 201
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "L'accessibilité (parfois abrégée en A11Y pour accessibility en anglais) désigne le fait de permettre au plus grand nombre d'utiliser des sites web, y compris les personnes ayant des capacités limitées."
+      ],
+      "difficulty": "easy",
+      "family_ids": [
+        "accessibility"
+      ],
+      "question_group_id": "F-accessibility",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q017",
+    "jeu": "dev",
+    "question": "What does the abbreviation API stand for?",
+    "type": "factual",
+    "langue": "en",
+    "reponse_attendue": "Une API (Application Programming Interface en anglais) pour interface de programmation d'application en français, est un ensemble de fonctionnalités et de règles existant dans un logiciel permettant d'interagir avec celui-ci de manière automatisée (plutôt que de passer par une interface utilisateur).",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-api",
+        "extrait": "Une API (Application Programming Interface en anglais) pour interface de programmation d'application en français, est un ensemble de fonctionnalités et de règles existant dans un logiciel permettant d'interagir avec celui-ci de manière automatisée (plutôt que de passer par une interface utilisateur).",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 301
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Une API (Application Programming Interface en anglais) pour interface de programmation d'application en français, est un ensemble de fonctionnalités et de règles existant dans un logiciel permettant d'interagir avec celui-ci de manière automatisée (plutôt que de passer par une interface utilisateur)."
+      ],
+      "difficulty": "easy",
+      "family_ids": [
+        "api"
+      ],
+      "question_group_id": "F-api",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q019",
+    "jeu": "dev",
+    "question": "Quel type de langage est JavaScript ?",
+    "type": "factual",
+    "langue": "fr",
+    "reponse_attendue": "JavaScript est un langage de programmation utilisé côté client et côté serveur.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-javascript",
+        "extrait": "JavaScript (ou JS en abrégé) est un langage de programmation principalement utilisé côté client pour générer des pages web dynamiquement, mais également côté serveur",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 165
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "dom-js"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-dom-js",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q020",
+    "jeu": "dev",
+    "question": "What does the acronym JSON stand for?",
+    "type": "factual",
+    "langue": "en",
+    "reponse_attendue": "JavaScript Object Notation.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-json",
+        "extrait": "Le JSON (pour JavaScript Object Notation en anglais)",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 52
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "easy",
+      "family_ids": [
+        "json"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-json",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q021",
+    "jeu": "dev",
+    "question": "Quelle série d’exercices est identifiée dans le document d’introduction aux algorithmes ?",
+    "type": "paraphrase",
+    "langue": "fr",
+    "reponse_attendue": "Problem Set 2",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-algo-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 0,
+        "fin": 245
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "algo-td"
+      ],
+      "paraphrase_of": "Q001",
+      "question_group_id": "F-algo-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q022",
+    "jeu": "dev",
+    "question": "Pourquoi les notes sur le parallélisme envisagent-elles plusieurs ordinateurs ?",
+    "type": "paraphrase",
+    "langue": "fr",
+    "reponse_attendue": "Pour obtenir des performances supérieures à celles d’un seul ordinateur.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-bases-paralleles",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 78,
+        "fin": 138
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "bases-paralleles"
+      ],
+      "paraphrase_of": "Q002",
+      "question_group_id": "F-bases-paralleles",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q023",
+    "jeu": "dev",
+    "question": "What service are the two SmallTownX libraries asking the programmer to build?",
+    "type": "paraphrase",
+    "langue": "en",
+    "reponse_attendue": {
+      "segments": [
+        [
+          0,
+          97
+        ]
+      ]
+    },
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-java-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 0,
+        "fin": 97
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "java-td"
+      ],
+      "question_group_id": "F-java-td",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": "Q003",
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q024",
+    "jeu": "dev",
+    "question": "Dans le premier exercice d’élimination, quelle manipulation des équations est demandée ?",
+    "type": "paraphrase",
+    "langue": "fr",
+    "reponse_attendue": "Déterminer quel multiple de la première équation il faut soustraire de la seconde.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-maths-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 42,
+        "fin": 227
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "elimination"
+      ],
+      "paraphrase_of": "Q004",
+      "question_group_id": "F-elimination",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q026",
+    "jeu": "dev",
+    "question": "Which modelling paradigm do students practise by drawing transition diagrams and writing grammars?",
+    "type": "paraphrase",
+    "langue": "en",
+    "reponse_attendue": "The state machine paradigm.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-modelisation-td",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 141,
+        "fin": 379
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "modelisation-td"
+      ],
+      "paraphrase_of": "Q006",
+      "question_group_id": "F-modelisation-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q029",
+    "jeu": "dev",
+    "question": "Quelle impression le partage du temps processeur donne-t-il à chaque processus ?",
+    "type": "paraphrase",
+    "langue": "fr",
+    "reponse_attendue": "Chaque processus a l’impression de s’exécuter sur sa propre machine virtuelle indépendante.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-temps-reel",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 109,
+        "fin": 220
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "temps-reel"
+      ],
+      "paraphrase_of": "Q009",
+      "question_group_id": "F-temps-reel",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q030",
+    "jeu": "dev",
+    "question": "What does DNS chiefly do with domain names?",
+    "type": "paraphrase",
+    "langue": "en",
+    "reponse_attendue": "DNS translates domain names into IP addresses.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dns",
+        "extrait": "La fonction la plus importante du DNS est la traduction des noms de domaine conviviaux pour les humain·e·s (comme mozilla.org) en une adresse IP numérique (comme [adresse IP omise]) ; ce processus d'association d'un nom de domaine à l'adresse IP appropriée est appelé résolution DNS (DNS lookup).",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 296
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "paraphrase_of": "Q010",
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q033",
+    "jeu": "dev",
+    "question": "What does CDN stand for and what kind of infrastructure does it name?",
+    "type": "paraphrase",
+    "langue": "en",
+    "reponse_attendue": "CDN stands for Content Delivery Network, a geographically distributed network of servers.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-cdn",
+        "extrait": "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 109
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "paraphrase_of": "Q013",
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q034",
+    "jeu": "dev",
+    "question": "What function does the Hypertext Transfer Protocol perform on the Web?",
+    "type": "paraphrase",
+    "langue": "en",
+    "reponse_attendue": "HTTP enables the transfer of resources between web browsers and servers.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-http",
+        "extrait": "L'Hypertext Transfer Protocol (HTTP) (Protocole de transfert hypertexte) est un protocole de base qui autorise le transfert de fichiers sur le web, typiquement entre un navigateur web et un serveur afin que des utilisateurs puissent les consulter.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 247
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "http-cors"
+      ],
+      "paraphrase_of": "Q014",
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q035",
+    "jeu": "dev",
+    "question": "What is the DOM, and what does it let you do with an HTML or XML document?",
+    "type": "paraphrase",
+    "langue": "en",
+    "reponse_attendue": "The DOM is an API that represents HTML or XML documents and allows interaction with them.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dom",
+        "extrait": "Le DOM (Document Object Model en anglais) est une API qui représente et permet d'interagir avec tout document de langage de balisage basé sur HTML ou XML.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 154
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "dom-js"
+      ],
+      "paraphrase_of": "Q015",
+      "question_group_id": "F-dom-js",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q036",
+    "jeu": "dev",
+    "question": "How is data partitioning used in the parallel database notes?",
+    "type": "technical",
+    "langue": "en",
+    "reponse_attendue": "Data is partitioned across multiple servers in a shared-nothing architecture.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-bases-paralleles",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 1890,
+        "fin": 1951
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "bases-paralleles"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-bases-paralleles",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q037",
+    "jeu": "dev",
+    "question": "What does the function that allocates a new list element take as input?",
+    "type": "technical",
+    "langue": "en",
+    "reponse_attendue": "An integer called data, which holds the new element’s payload.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-c-td",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 330,
+        "fin": 422
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "c-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-c-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q038",
+    "jeu": "dev",
+    "question": "Which classes does the library assignment supply to students?",
+    "type": "technical",
+    "langue": "en",
+    "reponse_attendue": "Book and Library.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-java-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 247,
+        "fin": 342
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "java-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-java-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q039",
+    "jeu": "dev",
+    "question": "How is the elimination multiplier obtained in the worked example?",
+    "type": "technical",
+    "langue": "en",
+    "reponse_attendue": "Divide the second equation’s x-coefficient by the first pivot: 6 ÷ 2 = 3.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-maths-td-corrige",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 450,
+        "fin": 611
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "elimination"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-elimination",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q041",
+    "jeu": "dev",
+    "question": "What behaviour must the cruise-control state diagram show in the assignment?",
+    "type": "technical",
+    "langue": "en",
+    "reponse_attendue": "A state diagram shows which event sequences are allowed and whether the controller is OFF, ON or ACTIVE.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-modelisation-td",
+        "extrait": null,
+        "page": 3,
+        "ligne": null,
+        "debut": 109,
+        "fin": 487
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "modelisation-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-modelisation-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q043",
+    "jeu": "dev",
+    "question": "In the system described in the lecture, why might a new interrupt have to wait while another handler is running?",
+    "type": "technical",
+    "langue": "en",
+    "reponse_attendue": "In this system, interrupts are disabled while the current handler runs in kernel mode, so the new interrupt may have to wait until that handler finishes.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-temps-reel",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 1796,
+        "fin": 2080
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "temps-reel"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-temps-reel",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q045",
+    "jeu": "dev",
+    "question": "Quel est le rôle de l’en-tête Access-Control-Allow-Origin dans CORS ?",
+    "type": "technical",
+    "langue": "fr",
+    "reponse_attendue": "Access-Control-Allow-Origin : Indique le ou les domaines pour lesquels la ressource peut être partagée.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-cors",
+        "extrait": "Access-Control-Allow-Origin : Indique le ou les domaines pour lesquels la ressource peut être partagée.",
+        "page": null,
+        "ligne": 5,
+        "debut": 0,
+        "fin": 103
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Access-Control-Allow-Origin : Indique le ou les domaines pour lesquels la ressource peut être partagée."
+      ],
+      "difficulty": "medium",
+      "family_ids": [
+        "http-cors"
+      ],
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q046",
+    "jeu": "dev",
+    "question": "Comment le protocole HTTP est-il indiqué dans une URI ?",
+    "type": "technical",
+    "langue": "fr",
+    "reponse_attendue": "Dans le cadre d'une URI, la partie http dans « http\\://example.com/ » s'appelle le « schéma » et commence la plupart du temps au début d'une adresse.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-http",
+        "extrait": "Dans le cadre d'une URI, la partie http dans « http\\://example.com/ » s'appelle le « schéma » et commence la plupart du temps au début d'une adresse.",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 149
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Dans le cadre d'une URI, la partie http dans « http\\://example.com/ » s'appelle le « schéma » et commence la plupart du temps au début d'une adresse."
+      ],
+      "difficulty": "medium",
+      "family_ids": [
+        "http-cors"
+      ],
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q047",
+    "jeu": "dev",
+    "question": "Quel exemple d’utilisation d’une API multimédia illustre la notice ?",
+    "type": "technical",
+    "langue": "fr",
+    "reponse_attendue": "- L'API getUserMedia() peut être utilisée afin de capturer l'audio et la vidéo de la webcam depuis une application web, afin de, par exemple, les enregistrer, les diffuser lors d'une conférence téléphonique ou capturer des clichés à partir de la vidéo.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-api",
+        "extrait": "- L'API getUserMedia() peut être utilisée afin de capturer l'audio et la vidéo de la webcam depuis une application web, afin de, par exemple, les enregistrer, les diffuser lors d'une conférence téléphonique ou capturer des clichés à partir de la vidéo.",
+        "page": null,
+        "ligne": 4,
+        "debut": 0,
+        "fin": 252
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "- L'API getUserMedia() peut être utilisée afin de capturer l'audio et la vidéo de la webcam depuis une application web, afin de, par exemple, les enregistrer, les diffuser lors d'une conférence téléphonique ou capturer des clichés à partir de la vidéo."
+      ],
+      "difficulty": "medium",
+      "family_ids": [
+        "api"
+      ],
+      "question_group_id": "F-api",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q048",
+    "jeu": "dev",
+    "question": "Quels types de valeurs peuvent être représentés en JSON ?",
+    "type": "technical",
+    "langue": "fr",
+    "reponse_attendue": "JSON peut représenter des nombres, des booléens, des chaînes de caractères, null, des tableaux (séquences ordonnées de valeurs) et des objets (associations chaîne-valeur) composés de ces valeurs (ou d'autres tableaux et objets).",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-json",
+        "extrait": "JSON peut représenter des nombres, des booléens, des chaînes de caractères, null, des tableaux (séquences ordonnées de valeurs) et des objets (associations chaîne-valeur) composés de ces valeurs (ou d'autres tableaux et objets).",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 228
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "JSON peut représenter des nombres, des booléens, des chaînes de caractères, null, des tableaux (séquences ordonnées de valeurs) et des objets (associations chaîne-valeur) composés de ces valeurs (ou d'autres tableaux et objets)."
+      ],
+      "difficulty": "medium",
+      "family_ids": [
+        "json"
+      ],
+      "question_group_id": "F-json",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q050",
+    "jeu": "dev",
+    "question": "Quelles aides techniques sont citées pour l’accès au contenu Web ?",
+    "type": "technical",
+    "langue": "fr",
+    "reponse_attendue": "Ces technologies incluent les lecteurs d'écran, les loupes d'écran, les outils de reconnaissance vocale et les dispositifs d'entrée alternatifs.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-accessibility",
+        "extrait": "Ces technologies incluent les lecteurs d'écran, les loupes d'écran, les outils de reconnaissance vocale et les dispositifs d'entrée alternatifs.",
+        "page": null,
+        "ligne": 1,
+        "debut": 342,
+        "fin": 486
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Ces technologies incluent les lecteurs d'écran, les loupes d'écran, les outils de reconnaissance vocale et les dispositifs d'entrée alternatifs."
+      ],
+      "difficulty": "medium",
+      "family_ids": [
+        "accessibility"
+      ],
+      "question_group_id": "F-accessibility",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q051",
+    "jeu": "dev",
+    "question": "When are the solutions and critique due, and which submissions count toward the grade?",
+    "type": "multi_evidence",
+    "langue": "en",
+    "reponse_attendue": "Submit the theory and programming solutions by September 27 at 11:59 PM and the critique by September 29 at 11:59 PM. Both count toward the grade.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-algo-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 250,
+        "fin": 329
+      },
+      {
+        "doc_id": "MIT-algo-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 973,
+        "fin": 1147
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "algo-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-algo-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q052",
+    "jeu": "dev",
+    "question": "How do the notes connect the need for more processing capacity with partitioning the work?",
+    "type": "multi_evidence",
+    "langue": "en",
+    "reponse_attendue": {
+      "segments": [
+        [
+          0,
+          33
+        ],
+        [
+          34,
+          95
+        ],
+        "\n",
+        [
+          96,
+          124
+        ],
+        [
+          125,
+          160
+        ],
+        [
+          161,
+          203
+        ],
+        [
+          204,
+          228
+        ],
+        [
+          229,
+          256
+        ],
+        [
+          257,
+          293
+        ]
+      ]
+    },
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-bases-paralleles",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 43,
+        "fin": 138
+      },
+      {
+        "doc_id": "MIT-bases-paralleles",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 1887,
+        "fin": 2084
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [],
+      "difficulty": "hard",
+      "family_ids": [
+        "bases-paralleles"
+      ],
+      "question_group_id": "F-bases-paralleles",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q053",
+    "jeu": "dev",
+    "question": "For a non-empty linked list, how does inserting at the front differ from inserting at the back?",
+    "type": "multi_evidence",
+    "langue": "en",
+    "reponse_attendue": "Inserting at the front places the new element before the current first element, while inserting at the back places it after the current last element.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-c-td",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 609,
+        "fin": 1052
+      },
+      {
+        "doc_id": "MIT-c-td",
+        "extrait": null,
+        "page": 3,
+        "ligne": null,
+        "debut": 0,
+        "fin": 698
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "medium",
+      "family_ids": [
+        "c-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-c-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q054",
+    "jeu": "dev",
+    "question": "How do borrowing and returning a book fit into the library assignment?",
+    "type": "multi_evidence",
+    "langue": "en",
+    "reponse_attendue": {
+      "segments": [
+        [
+          0,
+          67
+        ],
+        " ",
+        [
+          68,
+          74
+        ],
+        " ",
+        [
+          79,
+          174
+        ],
+        "\n",
+        [
+          175,
+          207
+        ],
+        " ",
+        [
+          208,
+          255
+        ],
+        " ",
+        [
+          257,
+          294
+        ],
+        " ",
+        [
+          295,
+          312
+        ],
+        " ",
+        [
+          313,
+          328
+        ],
+        " ",
+        [
+          329,
+          349
+        ],
+        " ",
+        [
+          350,
+          371
+        ]
+      ]
+    },
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-java-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 168,
+        "fin": 342
+      },
+      {
+        "doc_id": "MIT-java-td",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 313,
+        "fin": 509
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [],
+      "difficulty": "hard",
+      "family_ids": [
+        "java-td"
+      ],
+      "question_group_id": "F-java-td",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q056",
+    "jeu": "dev",
+    "question": "Which modelling paradigm does the assignment teach, and which system uses the set, brake and resume events?",
+    "type": "multi_evidence",
+    "langue": "en",
+    "reponse_attendue": "Use the state machine paradigm to model a cruise-control system.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-modelisation-td",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 141,
+        "fin": 379
+      },
+      {
+        "doc_id": "MIT-modelisation-td",
+        "extrait": null,
+        "page": 2,
+        "ligne": null,
+        "debut": 1767,
+        "fin": 2029
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "modelisation-td"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-modelisation-td",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q059",
+    "jeu": "dev",
+    "question": "How does time sharing improve utilisation and why does it make deadlines difficult to guarantee?",
+    "type": "multi_evidence",
+    "langue": "en",
+    "reponse_attendue": "Time sharing improves CPU utilisation by running other processes while one waits for I/O. In the system described, competing processes make completion times unpredictable, making deadlines difficult to guarantee.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-temps-reel",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 360,
+        "fin": 529
+      },
+      {
+        "doc_id": "MIT-temps-reel",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 530,
+        "fin": 912
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [],
+      "difficulty": "hard",
+      "family_ids": [
+        "temps-reel"
+      ],
+      "question_group_id": "F-temps-reel",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "grounded"
+    }
+  },
+  {
+    "id": "Q061",
+    "jeu": "dev",
+    "question": "Comment la répartition géographique des serveurs contribue-t-elle à la rapidité de distribution ?",
+    "type": "multi_evidence",
+    "langue": "fr",
+    "reponse_attendue": "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits.\nserveurs de CDN peuvent être géographiquement plus proches de vos utilisateur·ice·s que vos propres serveurs. La distance géographique affecte proportionnellement la latence.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-cdn",
+        "extrait": "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 109
+      },
+      {
+        "doc_id": "MDN-cdn",
+        "extrait": "serveurs de CDN peuvent être géographiquement plus proches de vos utilisateur·ice·s que vos propres serveurs. La distance géographique affecte proportionnellement la latence.",
+        "page": null,
+        "ligne": 4,
+        "debut": 78,
+        "fin": 252
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits.\nserveurs de CDN peuvent être géographiquement plus proches de vos utilisateur·ice·s que vos propres serveurs. La distance géographique affecte proportionnellement la latence."
+      ],
+      "difficulty": "hard",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q062",
+    "jeu": "dev",
+    "question": "Quels rôles distincts jouent les en-têtes Allow-Origin et Allow-Methods dans CORS ?",
+    "type": "multi_evidence",
+    "langue": "fr",
+    "reponse_attendue": "Access-Control-Allow-Origin : Indique le ou les domaines pour lesquels la ressource peut être partagée.\nAccess-Control-Allow-Methods : Utilisé en réponse à une requête de pré-vérification pour indiquer quels sont les méthodes allouées pour accéder à une ressource.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-cors",
+        "extrait": "Access-Control-Allow-Origin : Indique le ou les domaines pour lesquels la ressource peut être partagée.",
+        "page": null,
+        "ligne": 5,
+        "debut": 0,
+        "fin": 103
+      },
+      {
+        "doc_id": "MDN-cors",
+        "extrait": "Access-Control-Allow-Methods : Utilisé en réponse à une requête de pré-vérification pour indiquer quels sont les méthodes allouées pour accéder à une ressource.",
+        "page": null,
+        "ligne": 8,
+        "debut": 0,
+        "fin": 160
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Access-Control-Allow-Origin : Indique le ou les domaines pour lesquels la ressource peut être partagée.\nAccess-Control-Allow-Methods : Utilisé en réponse à une requête de pré-vérification pour indiquer quels sont les méthodes allouées pour accéder à une ressource."
+      ],
+      "difficulty": "hard",
+      "family_ids": [
+        "http-cors"
+      ],
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q063",
+    "jeu": "dev",
+    "question": "Comment distinguer JavaScript de Java et comment le rôle du langage côté serveur a-t-il évolué ?",
+    "type": "multi_evidence",
+    "langue": "fr",
+    "reponse_attendue": "JavaScript et Java diffèrent par leur syntaxe, leur sémantique et leurs usages. Le succès de Node.js a ramené JavaScript côté serveur.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-javascript",
+        "extrait": "Il ne faut pas confondre JavaScript avec le langage de programmation Java. « Java » et « JavaScript » sont des marques commerciales ou des marques déposées d'Oracle aux États-Unis et dans d'autres pays. Cependant, les deux langages de programmation ont une syntaxe, une sémantique et des utilisations très différentes.",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 318
+      },
+      {
+        "doc_id": "MDN-javascript",
+        "extrait": "Récemment, JavaScript est revenu du côté serveur grâce au succès de la plateforme Node.js, l'environnement d'exécution multi-plateforme le plus populaire en dehors du navigateur.",
+        "page": null,
+        "ligne": 7,
+        "debut": 0,
+        "fin": 178
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "dom-js"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-dom-js",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q064",
+    "jeu": "dev",
+    "question": "Comment la définition d’une API se traduit-elle dans l’exemple de l’accès aux périphériques ?",
+    "type": "multi_evidence",
+    "langue": "fr",
+    "reponse_attendue": "Une API (Application Programming Interface en anglais) pour interface de programmation d'application en français, est un ensemble de fonctionnalités et de règles existant dans un logiciel permettant d'interagir avec celui-ci de manière automatisée (plutôt que de passer par une interface utilisateur).\n- L'API getUserMedia() peut être utilisée afin de capturer l'audio et la vidéo de la webcam depuis une application web, afin de, par exemple, les enregistrer, les diffuser lors d'une conférence téléphonique ou capturer des clichés à partir de la vidéo.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-api",
+        "extrait": "Une API (Application Programming Interface en anglais) pour interface de programmation d'application en français, est un ensemble de fonctionnalités et de règles existant dans un logiciel permettant d'interagir avec celui-ci de manière automatisée (plutôt que de passer par une interface utilisateur).",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 301
+      },
+      {
+        "doc_id": "MDN-api",
+        "extrait": "- L'API getUserMedia() peut être utilisée afin de capturer l'audio et la vidéo de la webcam depuis une application web, afin de, par exemple, les enregistrer, les diffuser lors d'une conférence téléphonique ou capturer des clichés à partir de la vidéo.",
+        "page": null,
+        "ligne": 4,
+        "debut": 0,
+        "fin": 252
+      }
+    ],
+    "r04": {
+      "answerable": true,
+      "acceptable_answers": [
+        "Une API (Application Programming Interface en anglais) pour interface de programmation d'application en français, est un ensemble de fonctionnalités et de règles existant dans un logiciel permettant d'interagir avec celui-ci de manière automatisée (plutôt que de passer par une interface utilisateur).\n- L'API getUserMedia() peut être utilisée afin de capturer l'audio et la vidéo de la webcam depuis une application web, afin de, par exemple, les enregistrer, les diffuser lors d'une conférence téléphonique ou capturer des clichés à partir de la vidéo."
+      ],
+      "difficulty": "hard",
+      "family_ids": [
+        "api"
+      ],
+      "question_group_id": "F-api",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "extractive"
+    }
+  },
+  {
+    "id": "Q068",
+    "jeu": "dev",
+    "question": "À quoi servent respectivement le DNS et un CDN lors de l’accès à des contenus en ligne ?",
+    "type": "interdocument",
+    "langue": "fr",
+    "reponse_attendue": "Le DNS traduit les noms de domaine en adresses IP. Un CDN distribue des copies du contenu depuis des serveurs proches des utilisateurs.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dns",
+        "extrait": "La fonction la plus importante du DNS est la traduction des noms de domaine conviviaux pour les humain·e·s (comme mozilla.org) en une adresse IP numérique",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 154
+      },
+      {
+        "doc_id": "MDN-cdn",
+        "extrait": "Un CDN (pour Content Delivery Network en anglais) est un groupe de serveurs répartis en de nombreux endroits. Ces serveurs répliquent des copies des données. De cette manière, les serveurs peuvent répondre aux requêtes de données en se basant sur les serveurs les plus proches de leurs utilisateur·ice·s finaux respectifs.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 322
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q069",
+    "jeu": "dev",
+    "question": "Which service maps a domain name to an IP address, and why can a nearby CDN server reduce latency?",
+    "type": "interdocument",
+    "langue": "en",
+    "reponse_attendue": "DNS maps the name to an IP address. A CDN server may be closer to the user than the origin server, and the shorter distance can reduce latency.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dns",
+        "extrait": "La fonction la plus importante du DNS est la traduction des noms de domaine conviviaux pour les humain·e·s (comme mozilla.org) en une adresse IP numérique",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 154
+      },
+      {
+        "doc_id": "MDN-cdn",
+        "extrait": "La plupart des CDN ont des serveurs partout dans le monde, de sorte que les serveurs de CDN peuvent être géographiquement plus proches de vos utilisateur·ice·s que vos propres serveurs. La distance géographique affecte proportionnellement la latence.",
+        "page": null,
+        "ligne": 4,
+        "debut": 2,
+        "fin": 252
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q070",
+    "jeu": "dev",
+    "question": "Quel est le rôle de HTTP et quelle restriction d’accès le mécanisme CORS traite-t-il ?",
+    "type": "interdocument",
+    "langue": "fr",
+    "reponse_attendue": "HTTP permet le transfert de fichiers sur le Web. CORS utilise des en-têtes HTTP pour indiquer si une requête provenant d’une autre origine est autorisée.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-http",
+        "extrait": "L'Hypertext Transfer Protocol (HTTP) (Protocole de transfert hypertexte) est un protocole de base qui autorise le transfert de fichiers sur le web, typiquement entre un navigateur web et un serveur afin que des utilisateurs puissent les consulter.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 247
+      },
+      {
+        "doc_id": "MDN-cors",
+        "extrait": "CORS (Partage de ressource cross-origin) est un mécanisme qui consiste à transmettre des entêtes HTTP, qui déterminent s'il faut ou non bloquer les requêtes à des ressources restreintes sur une page web qui se trouve sur un domaine externe au domaine dont la ressource est originaire.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 284
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "http-cors"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q071",
+    "jeu": "dev",
+    "question": "How is HTTP identified in a URI and which response header declares the allowed origin?",
+    "type": "interdocument",
+    "langue": "en",
+    "reponse_attendue": "The URI scheme is http. The Access-Control-Allow-Origin response header indicates the allowed origin.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-http",
+        "extrait": "Dans le cadre d'une URI, la partie http dans « http\\://example.com/ » s'appelle le « schéma » et commence la plupart du temps au début d'une adresse.",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 149
+      },
+      {
+        "doc_id": "MDN-cors",
+        "extrait": "Access-Control-Allow-Origin : Indique le ou les domaines pour lesquels la ressource peut être partagée.",
+        "page": null,
+        "ligne": 5,
+        "debut": 0,
+        "fin": 103
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "http-cors"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q072",
+    "jeu": "dev",
+    "question": "Qu’est-ce que le DOM et quel langage est présenté comme un moyen de manipuler les pages Web ?",
+    "type": "interdocument",
+    "langue": "fr",
+    "reponse_attendue": "Le DOM est une API qui représente les documents HTML ou XML. JavaScript permet de manipuler le contenu des pages via cette API.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dom",
+        "extrait": "Le DOM (Document Object Model en anglais) est une API qui représente et permet d'interagir avec tout document de langage de balisage basé sur HTML ou XML.",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 154
+      },
+      {
+        "doc_id": "MDN-javascript",
+        "extrait": "JavaScript est principalement utilisé dans le navigateur, permettant aux développeur·euse·s de manipuler le contenu des pages internet à travers le DOM",
+        "page": null,
+        "ligne": 3,
+        "debut": 0,
+        "fin": 151
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "dom-js"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-dom-js",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q073",
+    "jeu": "dev",
+    "question": "How does the DOM structure an HTML or XML document, and in what respects do JavaScript and Java differ?",
+    "type": "interdocument",
+    "langue": "en",
+    "reponse_attendue": "The DOM represents the document as a tree of nodes. JavaScript and Java differ in syntax, semantics and usage.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MDN-dom",
+        "extrait": "Le DOM (Document Object Model en anglais) est une API qui représente et permet d'interagir avec tout document de langage de balisage basé sur HTML ou XML. Le DOM est un modèle de document chargé dans le navigateur et représentant le document sous forme d'arbre de nœuds, ou arbre DOM, où chaque nœud représente une partie du document (par exemple, un élément, une chaîne de caractères de texte ou un commentaire).",
+        "page": null,
+        "ligne": 1,
+        "debut": 0,
+        "fin": 413
+      },
+      {
+        "doc_id": "MDN-javascript",
+        "extrait": "Il ne faut pas confondre JavaScript avec le langage de programmation Java. « Java » et « JavaScript » sont des marques commerciales ou des marques déposées d'Oracle aux États-Unis et dans d'autres pays. Cependant, les deux langages de programmation ont une syntaxe, une sémantique et des utilisations très différentes.",
+        "page": null,
+        "ligne": 2,
+        "debut": 0,
+        "fin": 318
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "dom-js"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-dom-js",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q074",
+    "jeu": "dev",
+    "question": "Which two equations are given in Problem 2.1, and what row operation does the worked solution use to eliminate x?",
+    "type": "interdocument",
+    "langue": "en",
+    "reponse_attendue": "The equations are 2x + 3y = 5 and 6x + 15y = 12. The solution subtracts three times the first equation from the second.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-maths-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 42,
+        "fin": 499
+      },
+      {
+        "doc_id": "MIT-maths-td-corrige",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 504,
+        "fin": 611
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "elimination"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-elimination",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q075",
+    "jeu": "dev",
+    "question": "Quelle est la consigne du deuxième problème sur l’élimination et quelle démarche propose le corrigé ?",
+    "type": "interdocument",
+    "langue": "fr",
+    "reponse_attendue": "Il faut réduire la matrice de Pascal à une matrice de Pascal plus petite, puis à l’identité. Le corrigé élimine les colonnes successivement en multipliant les matrices d’élimination.",
+    "acces_requis": "public",
+    "preuves": [
+      {
+        "doc_id": "MIT-maths-td",
+        "extrait": null,
+        "page": 1,
+        "ligne": null,
+        "debut": 503,
+        "fin": 1081
+      },
+      {
+        "doc_id": "MIT-maths-td-corrige",
+        "extrait": null,
+        "page": 3,
+        "ligne": null,
+        "debut": 0,
+        "fin": 644
+      }
+    ],
+    "r04": {
+      "acceptable_answers": [],
+      "answer_mode": "grounded",
+      "answerable": true,
+      "clarification": null,
+      "difficulty": "hard",
+      "family_ids": [
+        "elimination"
+      ],
+      "paraphrase_of": null,
+      "question_group_id": "F-elimination",
+      "split": "DEV",
+      "validation_status": "candidate"
+    }
+  },
+  {
+    "id": "Q077",
+    "jeu": "dev",
+    "question": "When should it run?",
+    "type": "ambiguous",
+    "langue": "en",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "hard",
+      "family_ids": [
+        "temps-reel"
+      ],
+      "question_group_id": "F-temps-reel",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": "Specify the process or interrupt and the timing constraint.",
+      "paraphrase_of": null,
+      "answer_mode": "clarify"
+    }
+  },
+  {
+    "id": "Q078",
+    "jeu": "dev",
+    "question": "Quelle est sa date de retour ?",
+    "type": "ambiguous",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "hard",
+      "family_ids": [
+        "java-td"
+      ],
+      "question_group_id": "F-java-td",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": "Identifier le livre, la bibliothèque et la date du prêt.",
+      "paraphrase_of": null,
+      "answer_mode": "clarify"
+    }
+  },
+  {
+    "id": "Q080",
+    "jeu": "dev",
+    "question": "Quelle interface dois-je utiliser ?",
+    "type": "ambiguous",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "hard",
+      "family_ids": [
+        "api"
+      ],
+      "question_group_id": "F-api",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": "Préciser la tâche, la plateforme et les données à manipuler.",
+      "paraphrase_of": null,
+      "answer_mode": "clarify"
+    }
+  },
+  {
+    "id": "Q081",
+    "jeu": "dev",
+    "question": "Quelle était la note médiane des étudiants pour cette feuille d’algorithmique ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "algo-td"
+      ],
+      "question_group_id": "F-algo-td",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q082",
+    "jeu": "dev",
+    "question": "Quel débit en transactions par seconde a été mesuré sur le cluster expérimental Atlas-42 ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "bases-paralleles"
+      ],
+      "question_group_id": "F-bases-paralleles",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q083",
+    "jeu": "dev",
+    "question": "Which compiler version was installed on the laboratory workstation C-19 during the exercise?",
+    "type": "unanswerable",
+    "langue": "en",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "c-td"
+      ],
+      "question_group_id": "F-c-td",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q084",
+    "jeu": "dev",
+    "question": "Combien de prêts la bibliothèque de SmallTownX a-t-elle enregistrés en juillet 2025 ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "java-td"
+      ],
+      "question_group_id": "F-java-td",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q085",
+    "jeu": "dev",
+    "question": "What fraction of the class solved the first elimination problem on the first attempt?",
+    "type": "unanswerable",
+    "langue": "en",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "elimination"
+      ],
+      "question_group_id": "F-elimination",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q087",
+    "jeu": "dev",
+    "question": "How many invalid transitions did the student team Delta-7 observe during its final simulation?",
+    "type": "unanswerable",
+    "langue": "en",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "modelisation-td"
+      ],
+      "question_group_id": "F-modelisation-td",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q090",
+    "jeu": "dev",
+    "question": "What maximum interrupt latency was measured on the board RT-52 running firmware 3.1?",
+    "type": "unanswerable",
+    "langue": "en",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "temps-reel"
+      ],
+      "question_group_id": "F-temps-reel",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q091",
+    "jeu": "dev",
+    "question": "Quel résolveur DNS est configuré sur le poste de travail de l’utilisateur actuel ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q094",
+    "jeu": "dev",
+    "question": "Which CDN provider delivered the most traffic in Lagos in March 2025?",
+    "type": "unanswerable",
+    "langue": "en",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "dns-cdn"
+      ],
+      "question_group_id": "F-dns-cdn",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q095",
+    "jeu": "dev",
+    "question": "Quelles origines le serveur de production du projet StudyVerify autorise-t-il aujourd’hui ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "http-cors"
+      ],
+      "question_group_id": "F-http-cors",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q096",
+    "jeu": "dev",
+    "question": "Combien de nœuds DOM contient la page d’accueil de StudyVerify après connexion ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "dom-js"
+      ],
+      "question_group_id": "F-dom-js",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q097",
+    "jeu": "dev",
+    "question": "Quel score d’accessibilité la dernière version de StudyVerify a-t-elle obtenu lors de son audit ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "accessibility"
+      ],
+      "question_group_id": "F-accessibility",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q098",
+    "jeu": "dev",
+    "question": "What is the monthly subscription cost of the internal StudyVerify API?",
+    "type": "unanswerable",
+    "langue": "en",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "api"
+      ],
+      "question_group_id": "F-api",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  },
+  {
+    "id": "Q100",
+    "jeu": "dev",
+    "question": "Quelle taille exacte en octets occupe le dernier export JSON du planning étudiant ?",
+    "type": "unanswerable",
+    "langue": "fr",
+    "reponse_attendue": null,
+    "acces_requis": "public",
+    "preuves": [],
+    "r04": {
+      "answerable": false,
+      "acceptable_answers": [],
+      "difficulty": "medium",
+      "family_ids": [
+        "json"
+      ],
+      "question_group_id": "F-json",
+      "split": "DEV",
+      "validation_status": "candidate",
+      "clarification": null,
+      "paraphrase_of": null,
+      "answer_mode": "abstain"
+    }
+  }
+]

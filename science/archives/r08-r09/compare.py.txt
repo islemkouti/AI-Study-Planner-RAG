@@ -1,0 +1,92 @@
+from base import *
+import random,csv as tab
+def data_rows():
+    for name in ['B0','B1','B2','B3','C3-B3','D10']:
+        for q in qs:
+            id=q['question_id']
+            if name=='D10':r=load('generation/'+id+'.json')
+            elif name=='C3-B3':r=load(PRE/'generation'/(id+'.json'))
+            else:r=hist[id,name]
+            yield name,q,r
+def table(path):
+    with path.open(encoding='utf-8-sig',newline='') as f:return list(tab.DictReader(f))
+def summary(name,group):
+    def vals(key):return [x[key] for x in group if x[key]!=None]
+    stat=dict(model=name,n=len(group))
+    for key in ['em','f1','action_correct','accuracy50','coverage50','accuracy53','coverage53','full_citation53']:
+        stat[key]=average(vals(key))
+        stat['n_'+key]=len(vals(key))
+    stat['abstain_tp']=sum(x['abstained'] for x in group if x['contract']=='abstain')
+    stat['abstain_fp']=sum(vals('abstained'))-stat['abstain_tp']
+    stat['refus53']=sum(x['abstained'] for x in group if x['f1']!=None)
+    stat['refus_full']=sum(x['abstained'] for x in group if x['complete']) if name!='B0' else None
+    stat['clarify']=sum(x['action_correct'] for x in group if x['contract']=='clarify')
+    stat['abstain_f1']=2*stat['abstain_tp']/(14+sum(vals('abstained')))
+    for k in ['input_tokens','output_tokens']:
+        stat[k]=sum(vals(k));stat[k+'_max']=max(vals(k))
+    for k in ['generation_ms','latency_ms']:
+        for suffix,val in dist(vals(k)).items():stat[k+'_'+suffix]=val
+    stat['gen_mean69']=average(vals('generation_ms')[1:])
+    return stat
+def main():
+    verify_all()
+    data=units()
+    sources={c:source(c,data) for c in cfg['chunks']}
+    grid=table(PRE/'revue_privee.csv')
+    key={r['code']:r['mode'] for r in table(PRE/'cle_privee.csv')}
+    saved={(r['id'],key[r['code']]):r for r in grid}
+    groups=collections.defaultdict(list);review=[];mappings=[];priority=[]
+    wanted=set('Q006 Q022 Q033 Q052 Q056 Q069 Q071 Q075'.split())
+    randomizer=random.Random(809)
+    codes=list(range(420));randomizer.shuffle(codes)
+    for name,q,r in data_rows():
+        id=q['question_id']
+        ch,eng=sources['C3' if name=='C3-B3' else 'C0']
+        pred=r['prediction'];hits=r['hits'];m=r['metrics']
+        a=eng.gold(q);b=gold(q,ch)
+        ans=e.score(q,'B0' if name=='B0' else 'B3',hits,a,pred)
+        inter=e.score(q,'B0' if name=='B0' else 'B3',hits,b,pred)
+        for k in ('action_correct','abstained','f1','em'):require(m.get(k)==ans.get(k))
+        selected=[ch[h] for j,h in enumerate(hits,1) if 'S'+str(j) in pred['citations']]
+        complete=all(coverage(v,[ch[h] for h in hits])==1 for v in q['evidence']) if b and hits else None
+        h50=hist[id,'B3']['mapping']=='ok'
+        groups[name].append(dict(model=name,id=id,language=q['language'],contract=q['answer_mode'],category=q['category'],
+            em=m.get('em'),f1=m.get('f1'),action_correct=m['action_correct'],abstained=m['abstained'],complete=complete,
+            accuracy50=ans.get('citation_accuracy') if h50 else None,coverage50=ans.get('citation_coverage') if h50 else None,
+            accuracy53=inter.get('citation_accuracy'),coverage53=inter.get('citation_coverage'),
+            full_citation53=average([int(coverage(v,selected)==1) for v in q['evidence']]) if hits else None,
+            **{k:m[k] for k in ('input_tokens','output_tokens','latency_ms','generation_ms')}))
+        if (id,name) in saved:
+            line=saved[id,name].copy()
+            require(line['prediction']==pred['text'])
+        else:
+            line=saved[id,'B3'].copy()
+            line.update(action=pred['action'],prediction=pred['text'],citations=' '.join(pred['citations']),
+                contexte=json.dumps({'S'+str(j):eng.by_id[h] for j,h in enumerate(hits,1)},ensure_ascii=False),
+                exactitude='',soutien='',decision='',notes='')
+        code=f'R{codes.pop():03}'
+        mappings.append(dict(code=code,model=name,previous=line['code'] if (id,name) in saved else ''))
+        line['code']=code
+        review.append(line)
+        reason=('refus malgré preuves complètes' if complete and m['abstained'] else
+                'réponse à F1 nul' if m.get('f1')==0 and pred['action']=='answer' else
+                'cas ciblé' if id in wanted else '')
+        if reason:priority.append(dict(motif=reason,**line))
+    randomizer.shuffle(review);randomizer.shuffle(priority);randomizer.shuffle(mappings)
+    priority.sort(key=lambda x:0 if x['motif'].startswith('refus') else 1 if 'F1' in x['motif'] else 2)
+    require(len(review)==420 and len(saved)==280)
+    csv('review_private.csv',review);csv('key_private.csv',mappings);csv('priority_private.csv',priority)
+    comp=[summary(name,g) for name,g in groups.items()]
+    diffs=[]
+    for x,y in zip(groups['B3'],groups['D10']):
+        require(x['id']==y['id'])
+        diffs.append(dict(id=x['id'],**{k:y[k]-x[k] if None not in (x[k],y[k]) else None for k in ('f1','action_correct','complete','abstained','coverage50','coverage53')}))
+    csv('paired.csv',diffs);csv('generation.csv',[x for g in groups.values() for x in g])
+    dump('comparison.json',comp);csv('comparison.csv',comp)
+    rows=[r for name,q,r in data_rows() if name=='D10']
+    env=dict(cpu_mean=average([r['cpu'] for r in rows]),min_ram=min(min(r['ram'][0],r['ram_before'][0]) for r in rows),
+        generation_s=sum(r['metrics']['generation_ms'] for r in rows)/1000,first=rows[0]['metrics']['generation_ms'],
+        start=rows[0]['start'],end=rows[-1]['end'],review=len(review),priority=collections.Counter(r['motif'] for r in priority))
+    dump('machine.json',env);print(env)
+    for x in comp:print(x['model'],*[round(x[k],4) if x[k]!=None else None for k in ['em','f1','action_correct','abstain_tp','abstain_fp','refus53','refus_full','clarify','accuracy50','coverage50','full_citation53','input_tokens','output_tokens','latency_ms_p50','latency_ms_p95']])
+if __name__=='__main__':main()

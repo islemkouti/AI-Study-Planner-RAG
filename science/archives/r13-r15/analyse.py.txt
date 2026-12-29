@@ -1,0 +1,97 @@
+from pilot import *
+from datetime import datetime
+systems=['B0','B1','B2','B3','C3-B3','D10','CT1-P0','CT1-P1','CT1-P2','CT1-P1-R12']
+def raw(name,id):
+    if name in systems[:4]:return hist[id,name]
+    if name=='C3-B3':return load(PRE/'generation'/(id+'.json'))
+    if name=='D10':return D(id)
+    if name.startswith('CT1-'):return load(OLD/'qa'/('CT1-'+name.split('-')[1]+'-'+id+'.json'))
+    return load(OLD/'qa'/('CT1-P1-'+id+'.json') if name.startswith('P1') else 'p3/'+id+'.json')
+def material(name,id,data):
+    c='C3' if name=='C3-B3' else 'C0'
+    ch,g,sc=data[c]
+    r=raw(name,id)
+    if 'hits' in r:
+        hits=r['hits'];sources={f'S{i}':g.by_id[h] for i,h in enumerate(hits,1)}
+    else:hits,sources,sim=item(id,data[c])
+    obj=r['prediction']
+    if name.endswith('R12'):obj=guard(obj,sources)
+    if name not in systems:obj,_=inference(name,obj,Q[id]['question'],sources,sim,conf())
+    return r,hits,sources,obj
+def evaluate_row(name,id,data):
+    q=Q[id];c='C3' if name=='C3-B3' else 'C0'
+    ch,g,sc=data[c]
+    r,hits,s,p=material(name,id,data)
+    rag=name!='B0';answer=bool(q['evidence'])
+    full=g.gold(q) if rag and answer else None
+    spans=gold(q,ch) if rag and answer else None
+    aligned=rag and hist[id,'B3']['mapping']=='ok'
+    require(not aligned or full)
+    m=e.score(q,'B3' if rag else 'B0',hits,full,p)
+    mi=e.score(q,'B3' if rag else 'B0',hits,spans,p)
+    fractions=coverage_info(id,hits,ch) if rag and answer else []
+    issues=inspect_output(p,s)
+    cited=[hits[j] for j in range(len(hits)) if 'S'+str(j+1) in p['citations']]
+    overlap=bool(cited and not any(set(tokenize(p['text']))&set(tokenize(g.by_id[h])) for h in cited))
+    f=[coverage(v,[ch[h] for h in cited]) for v in q['evidence']] if fractions else []
+    positions=[j for j,k in enumerate(hits,1) if any(k in sp for sp in (spans or []))]
+    latency=r['metrics']['generation_ms'] if 'metrics' in r else r['ms']
+    ramfree=r['ram'][0] if 'ram' in r else r['free']
+    out=dict(model=name,id=id,group=q['question_group_id'],lang=q['language'],category=q['category'],contract=q['answer_mode'],difficulty=q['difficulty'],
+        action=m['action_correct'],choice=p['action'],f1=m.get('f1'),em=m.get('em'),
+        refusal=int(m['abstained']),declared=int(p['action']=='abstain'),
+        valid_json=r.get('valid_json'),shape=int('schema' not in issues),coherent=int('inconsistent' not in issues),
+        full=int(min(fractions)==1) if fractions else None,proofs=sum(v==1 for v in fractions) if fractions else None,
+        accuracy=m.get('citation_accuracy') if aligned else None,coverage=m.get('citation_coverage') if aligned else None,
+        acc53=mi.get('citation_accuracy'),cov53=mi.get('citation_coverage'),ms=latency,ram_free_mib=ramfree,
+        inp=r['metrics']['input_tokens'] if 'metrics' in r else r['inp'],out=r['metrics']['output_tokens'] if 'metrics' in r else r['out'],
+        miss=int(not positions) if fractions else None,late=int(bool(positions) and positions[0]>1) if fractions else None,
+        incomplete=int(max(fractions)>0 and min(fractions)<1) if fractions else None,
+        noise_proxy=int(len(positions)<=1) if fractions else None,
+        unjustified=int(m['abstained'] and answer),unsafe=int(p['action']=='answer' and q['answer_mode']=='abstain'),
+        clarification_miss=int(q['answer_mode']=='clarify' and not m['action_correct']),
+        invalid_id=int('unknown_id' in issues),citation_gap=int(min(f)<1) if f and p['action']=='answer' else None,
+        support_alert=int('no_citation' in issues or overlap or 'unknown_id' in issues or (not answer and p['action']=='answer')) if rag else None,
+        unreferenced=int('no_citation' in issues) if rag else None,invalid_structure=int('schema' in issues or 'inconsistent' in issues))
+    for k in ('recall@5','rr@5','ndcg@5'):
+        out[k]=m[k] if aligned else None
+        out[k+'_53']=mi.get(k)
+    return out
+def sumup(a):
+    def nums(k):return [r[k] for r in a if r[k]!=None]
+    d=dict(n=len(a))
+    for k in ['em','f1','action','accuracy','coverage','acc53','cov53','valid_json','shape','coherent','recall@5','rr@5','ndcg@5','recall@5_53','rr@5_53','ndcg@5_53']:
+        d[k]=average(nums(k));d['n_'+k]=len(nums(k))
+    for k in ('full','proofs','miss','late','incomplete','noise_proxy','unjustified','unsafe','clarification_miss','invalid_id','citation_gap','support_alert','unreferenced','invalid_structure','inp','out'):
+        d[k]=sum(nums(k)) if nums(k) else None
+    d.update(justified=sum(r['refusal'] for r in a if r['contract']=='abstain'),clarified=sum(r['action'] for r in a if r['contract']=='clarify'),
+        false_declared=sum(r['declared'] for r in a if r['f1']!=None),ambiguous_refusal=sum(r['refusal'] for r in a if r['contract']=='clarify'),
+        min_free=min(nums('ram_free_mib')),refusal_full=sum(r['refusal'] for r in a if r['full']) if nums('full') else None)
+    for k in ('ms','f1','action'):
+        if nums(k):
+            for key,v in dist(nums(k)).items():d[k+'_'+key]=v
+            d[k+'_median']=statistics.median(nums(k))
+            d[k+'_sd']=statistics.stdev(nums(k)) if len(nums(k))>1 else None
+    return d
+def main():
+    integrity()
+    src=units();ch,g=source('C3',src)
+    data={'C0':setup(),'C3':(ch,g,None)}
+    extra=load('decision.json')['winner']
+    rows=[];summary=[];sub=[]
+    for name in systems+([extra] if extra else []):
+        group=[evaluate_row(name,id,data) for id in Q]
+        rows+=group;agg=sumup(group)
+        if name in systems:
+            ref=next(r for r in load(OLD/'combined.json') if r['model']==name)
+            for k,v in [('action','action_correct'),('em','em'),('f1','f1'),('coverage','coverage50'),('accuracy','accuracy50'),('full','full'),('justified','true_refusal'),('unjustified','false_refusal')]:
+                require(agg[k]==ref[v] or abs(agg[k]-ref[v])<1e-7,(name,k))
+        summary.append(dict(model=name,**agg))
+        for k in ('lang','contract','category','difficulty'):
+            for v in sorted({r[k] for r in group}):
+                sub.append(dict(model=name,field=k,value=v,**sumup([r for r in group if r[k]==v])))
+    csv('global.csv',summary);dump('global.json',summary);csv('segments.csv',sub);dump('rows.json',rows);csv('errors.csv',rows)
+    rr=[r for r in load(R9/'metrics.json') if r['segment']=='all' and r['variant'] in ('D10','D10_R','K10','K10_R')]
+    csv('rerank.csv',rr)
+    print([(s['model'],s['coherent'],s['unsafe'],s['min_free']) for s in summary])
+if __name__=='__main__':main()

@@ -14,14 +14,14 @@ export type AdminStudent = {
 };
 
 export const INITIAL_ADMIN_STUDENTS: AdminStudent[] = [
-  { id: 1, name: "Étudiant Démo", email: "etudiant.demo@example.com", level: "Cycle Ingénieur – Info", joined: "15 Sep 2025", status: "active", score: 72, sessions: 24, lastActive: "Aujourd'hui" },
-  { id: 2, name: "Sana Mourtada", email: "sana@email.com", level: "Baccalauréat – Sciences", joined: "18 Sep 2025", status: "active", score: 85, sessions: 31, lastActive: "Hier" },
-  { id: 3, name: "Karim Benhassine", email: "karim@email.com", level: "Cycle Ingénieur – Réseaux", joined: "20 Sep 2025", status: "active", score: 61, sessions: 18, lastActive: "Il y a 2 jours" },
-  { id: 4, name: "Adam Lahlou", email: "adam@email.com", level: "Baccalauréat – Lettres", joined: "22 Sep 2025", status: "inactive", score: 45, sessions: 8, lastActive: "Il y a 1 sem." },
-  { id: 5, name: "Fatima Zahra El Idrissi", email: "fatima@email.com", level: "Cycle Ingénieur – GC", joined: "25 Sep 2025", status: "active", score: 78, sessions: 22, lastActive: "Aujourd'hui" },
-  { id: 6, name: "Omar Benali", email: "omar@email.com", level: "Baccalauréat – Maths", joined: "1 Oct 2025", status: "active", score: 90, sessions: 35, lastActive: "Hier" },
-  { id: 7, name: "Nadia Khalil", email: "nadia@email.com", level: "Cycle Ingénieur – Info", joined: "3 Oct 2025", status: "inactive", score: 52, sessions: 11, lastActive: "Il y a 3 jours" },
-  { id: 8, name: "Hamza Tazi", email: "hamza@email.com", level: "Baccalauréat – Sciences", joined: "5 Oct 2025", status: "active", score: 68, sessions: 19, lastActive: "Aujourd'hui" },
+  { id: 1, name: "Profil fictif 1", email: "demo1@example.com", level: "Cycle Ingénieur – Info", joined: "15 Sep 2025", status: "active", score: 72, sessions: 24, lastActive: "Aujourd'hui" },
+  { id: 2, name: "Profil fictif 2", email: "demo2@example.com", level: "Baccalauréat – Sciences", joined: "18 Sep 2025", status: "active", score: 85, sessions: 31, lastActive: "Hier" },
+  { id: 3, name: "Profil fictif 3", email: "demo3@example.com", level: "Cycle Ingénieur – Réseaux", joined: "20 Sep 2025", status: "active", score: 61, sessions: 18, lastActive: "Il y a 2 jours" },
+  { id: 4, name: "Profil fictif 4", email: "demo4@example.com", level: "Baccalauréat – Lettres", joined: "22 Sep 2025", status: "inactive", score: 45, sessions: 8, lastActive: "Il y a 1 sem." },
+  { id: 5, name: "Profil fictif 5", email: "demo5@example.com", level: "Cycle Ingénieur – GC", joined: "25 Sep 2025", status: "active", score: 78, sessions: 22, lastActive: "Aujourd'hui" },
+  { id: 6, name: "Profil fictif 6", email: "demo6@example.com", level: "Baccalauréat – Maths", joined: "1 Oct 2025", status: "active", score: 90, sessions: 35, lastActive: "Hier" },
+  { id: 7, name: "Profil fictif 7", email: "demo7@example.com", level: "Cycle Ingénieur – Info", joined: "3 Oct 2025", status: "inactive", score: 52, sessions: 11, lastActive: "Il y a 3 jours" },
+  { id: 8, name: "Profil fictif 8", email: "demo8@example.com", level: "Baccalauréat – Sciences", joined: "5 Oct 2025", status: "active", score: 68, sessions: 19, lastActive: "Aujourd'hui" },
 ];
 
 export const ADMIN_MONTHS_DATA = [

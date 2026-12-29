@@ -1,0 +1,73 @@
+"""Journalisation locale R05, même ordre et mêmes chronomètres que evaluate.run."""
+import json,time,ctypes,os,sys
+import individual as i
+from individual import e,require,sha
+base=e.HERE/'run-dev-01'
+journal=e.HERE/'run-dev-01.parts'
+journal.mkdir(exist_ok=True)
+def ram():
+    a=(ctypes.c_uint64*8)()
+    a[0]=64
+    require(ctypes.windll.kernel32.GlobalMemoryStatusEx(a))
+    return a[2]>>20,a[4]>>20
+def save(p,r):
+    tmp=p.with_suffix('.tmp')
+    with tmp.open('w',encoding='utf8') as f:
+        json.dump(r,f,allow_nan=False)
+        f.flush()
+        os.fsync(f.fileno())
+    require(not p.exists())
+    tmp.rename(p)
+def measured(qs,engine,generate):
+    rows=[]
+    print('Index',len(engine.by_id),'RAM',ram(),flush=True)
+    for index,q in enumerate(qs):
+        spans=engine.gold(q)
+        for mode in e.MODES[index%4:]+e.MODES[:index%4]:
+            p=journal/(q['question_id']+'-'+mode+'.json')
+            if p.exists():
+                row=json.loads(p.read_bytes())
+                require(row['id']==q['question_id'] and row['mode']==mode and row['archive']==pin)
+            else:
+                mem=ram()
+                if min(mem)<256:
+                    time.sleep(10)
+                    require(min(ram())>=256,'RAM critique')
+                start=time.perf_counter()
+                hits=engine.rank(q['question'],mode)
+                sources={f'S{j}':engine.by_id[h] for j,h in enumerate(hits,1)}
+                mid=time.perf_counter()
+                try:
+                    pred,inp,out=generate(q['question'],sources,mode!='B0')
+                    end=time.perf_counter()
+                    m=e.score(q,mode,hits,spans,pred)
+                    m.update(latency_ms=(end-start)*1000,retrieval_ms=(mid-start)*1000 if mode!='B0' else None,
+                             generation_ms=(end-mid)*1000,input_tokens=inp,output_tokens=out)
+                    error=None
+                except (ValueError,KeyError,TypeError) as exc:
+                    if str(exc)=='Ollama local indisponible': raise
+                    error=str(exc) if str(exc) in ('Génération incomplète','Contexte trop long') else 'invalid_format'
+                    pred=None
+                    m={}
+                    print('Incident',q['question_id'],mode,error,flush=True)
+                row=dict(id=q['question_id'],mode=mode,category=q['category'],language=q['language'],
+                         difficulty=q['difficulty'],answer_mode=q['answer_mode'],archive=pin,ram=mem,
+                         mapping='ok' if spans else 'unmapped' if q['evidence'] else 'na',
+                         hits=hits,prediction=pred,metrics=m,error=error,utc=i.now())
+                save(p,row)
+            rows.append(row)
+            if len(rows)%10==0 or len(rows)==1: print(len(rows),ram(),flush=True)
+    return rows
+
+def export(dest,rows,meta):
+    valid=[r for r in rows if not r['error']]
+    meta.update(attempts=len(rows),technical_errors=len(rows)-len(valid),monitor_sha256=sha(i.Path(__file__).read_bytes()))
+    normal_export(dest,valid,meta)
+    e.dump(dest/'incidents.json',[r for r in rows if r['error']])
+
+normal_export=e.export
+e.export=export
+e.run=measured
+pin=sys.argv[1]
+print('RAM',ram(),flush=True)
+i.start(pin,base)

@@ -1,0 +1,9 @@
+﻿file,modele,aucune,récupération,classement,preuve incomplète,bruit,refus injustifié,réponse sans preuve,clarification,citation invalide,citation insuffisante,affirmation non soutenue,structure,autre
+prioritaire,B0,2,1,0,0,0,3,0,0,0,0,1,0,0
+prioritaire,B1,1,0,0,0,2,2,0,1,0,1,0,0,0
+prioritaire,B3,1,0,0,0,0,3,0,0,0,1,2,0,0
+prioritaire,D10,2,0,0,0,0,4,0,0,0,0,1,0,0
+prioritaire,CT1-P1,1,0,0,0,1,1,0,1,0,0,2,1,0
+critique,B1,3,0,0,0,0,0,0,0,0,0,0,0,0
+critique,D10,3,0,0,0,0,0,0,0,0,0,0,0,0
+critique,CT1-P1-R12,0,0,0,0,0,0,1,0,0,0,0,2,0

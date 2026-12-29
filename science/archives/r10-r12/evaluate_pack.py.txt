@@ -1,0 +1,94 @@
+from run import *
+def historical(id):
+    r=D(id);m=r['metrics']
+    return dict(prediction=r['prediction'],valid_json=True,ms=m['generation_ms'],inp=m['input_tokens'],out=m['output_tokens'],free=min(r['ram'][0],r['ram_before'][0]))
+def raw_result(kind,p,id,ctx):
+    if p=='P0' and ctx[kind+'-'+id]['input_sha']==ctx['CT0-'+id]['input_sha']:return historical(id)
+    return load('qa/'+kind+'-'+p+'-'+id+'.json')
+def evaluate(kind,p,id,ch,g,ctx,shield=False):
+    q=Q[id];r=raw_result(kind,p,id,ctx)
+    keys,s=inputs(id,kind,ch,g)
+    if shield:require(filter_sources(s)==s,'unexpected quarantine')
+    pred=r['prediction'];issues=inspect_output(pred,s)
+    if shield:pred=guard(pred,s)
+    reasons=inspect_output(pred,s)
+    invalid='schema' in reasons
+    if invalid:pred=dict(action='invalid',citations=[],text='')
+    spans=g.gold(q)
+    aligned=hist[id,'B3']['mapping']=='ok'
+    if aligned and not spans:spans=[set() for v in q['evidence']]
+    if spans and any(spans):
+        nominal=e.score(q,'B3',keys,spans,pred)
+    else:nominal=e.score(q,'B0',keys,None,pred)
+    cite=[keys[j] for j in range(len(keys)) if 'S'+str(j+1) in pred['citations']]
+    fractions=coverage_info(id,keys,ch)
+    inter=gold(q,ch)
+    alt=e.score(q,'B3',keys,inter,pred)
+    complete=int(min(fractions)==1) if fractions else None
+    used=coverage_info(id,cite,ch)
+    support=[bool(set(tokenize(pred['text']))&set(tokenize(g.by_id[k]))) for k in cite]
+    return dict(model=kind+'-'+p+('-R12' if shield else ''),id=id,category=q['category'],language=q['language'],contract=q['answer_mode'],
+        action=pred['action'],valid_json=r['valid_json'],valid_schema=not invalid,valid_action=pred['action'] in ('answer','abstain','clarify'),
+        issues=' '.join(reasons),guard_change=bool(shield and issues),missing='no_citation' in reasons,invented='unknown_id' in reasons,
+        invalid_ref=bool('no_citation' in reasons or 'unknown_id' in reasons),no_overlap=bool(cite and not any(support)),
+        full=complete,proofs=sum(f==1 for f in fractions),partial=sum(0<f<1 for f in fractions),
+        exactctx=average([int(bool(span.intersection(keys))) for span in spans]) if aligned else None,
+        action_correct=nominal['action_correct'],abstain=nominal['abstained'],em=nominal.get('em'),f1=nominal.get('f1'),
+        accuracy50=nominal.get('citation_accuracy') if aligned else None,coverage50=nominal.get('citation_coverage',0) if aligned else None,
+        accuracy53=alt.get('citation_accuracy'),coverage53=alt.get('citation_coverage'),fully_cited=average([int(f==1) for f in used]),
+        inp=r['inp'],out=r['out'],ms=r['ms'],free=r['free'])
+def summarize(rows):
+    def values(k):return [r[k] for r in rows if r[k]!=None]
+    a={k:average(values(k)) for k in ('f1','em','action_correct','accuracy50','coverage50','accuracy53','coverage53','fully_cited','exactctx','valid_json','valid_schema','valid_action','invalid_ref')}
+    a.update(model=rows[0]['model'],n=len(rows),n53=len(values('f1')),n50=len(values('coverage50')),nacc50=len(values('accuracy50')),nacc53=len(values('accuracy53')),
+        true_refusal=sum(r['abstain'] for r in rows if r['contract']=='abstain'),
+        false_refusal=sum(r['abstain'] for r in rows if r['f1']!=None),
+        ambiguous_refusal=sum(r['abstain'] for r in rows if r['contract']=='clarify'),
+        clarify=sum(r['action_correct'] for r in rows if r['contract']=='clarify'),
+        full_refusal=sum(r['abstain'] for r in rows if r['full']),
+        memory_min=min(values('free')),p50=dist(values('ms'))['p50'],p95=dist(values('ms'))['p95'])
+    for k in ['full','proofs','partial','missing','invented','no_overlap','guard_change','inp','out']:a[k]=sum(values(k))
+    a['score']=.25*a['action_correct']+.2*a['f1']+.25*a['coverage50']+.15*average(values('full'))+.15*a['true_refusal']/sum(r['contract']=='abstain' for r in rows)-.25*a['invalid_ref']
+    return a
+def select():
+    ctx=load('contexts.json');ch,g=stage();ids=protocol()['pilot']
+    pilots=[];responses=[]
+    for k in ('CT0','CT1','CT2'):
+        rows=[evaluate(k,'P0',id,ch,g,ctx) for id in ids]
+        responses.extend(rows)
+        s=summarize(rows);s['full53']=sum(ctx[k+'-'+id]['full'] or 0 for id in Q)
+        pilots.append(s)
+    eligible=[s for s in pilots if s['full53']>=44 and s['true_refusal']>=pilots[0]['true_refusal']]
+    chosen=next(s for s in eligible if s['score']>=max(t['score'] for t in eligible)-.005)['model'][:3]
+    dump('pilot.json',dict(chosen=chosen,stats=pilots));csv('pilot.csv',responses)
+    print('CT',chosen,[(p['model'],p['score'],p['true_refusal'],p['full53']) for p in pilots],flush=True)
+def finish():
+    ctx=load('contexts.json');ch,g=stage();kind=load('pilot.json')['chosen']
+    rows=[];stats=[]
+    for k,p in dict.fromkeys([('CT0','P0'),(kind,'P0'),(kind,'P1'),(kind,'P2')]):
+        part=[evaluate(k,p,id,ch,g,ctx) for id in Q]
+        rows+=part;stats.append(summarize(part))
+    candidates=[s for s in stats if s['model'].startswith(kind)]
+    def eligible(s):
+        return s['true_refusal']==14 and not s['invalid_ref'] and s['valid_schema']==1 and s['coverage50']>=stats[0]['coverage50'] and s['action_correct']>=stats[0]['action_correct']
+    good=list(filter(eligible,candidates))
+    selected=max(good or candidates,key=lambda x:x['score'])
+    p=selected['model'][-2:]
+    controlled=[evaluate(kind,p,id,ch,g,ctx,True) for id in Q]
+    rows+=controlled;stats.append(summarize(controlled))
+    dump('selection.json',dict(context=kind,prompt=p,eligible=[s['model'] for s in good],guard_eligible=eligible(stats[-1])))
+    dump('summary.json',stats);csv('summary.csv',stats);csv('qa_results.csv',rows)
+    print('selected',kind,p,len(good),flush=True)
+def campaign():
+    preflight()
+    if not Path('pilot.json').exists():select()
+    ctx=load('contexts.json');ch,g=stage();k=load('pilot.json')['chosen']
+    for j,id in enumerate(Q,1):
+        prompts=['P0','P1','P2'] if k!='CT0' else ['P1','P2']
+        off=j%len(prompts)
+        for p in prompts[off:]+prompts[:off]:
+            if p=='P0' and ctx[k+'-'+id]['input_sha']==ctx['CT0-'+id]['input_sha']:continue
+            generate(k,p,id,ch,g,ctx)
+        if j%5==0:print(j,ram(),flush=True)
+    finish()
+if __name__=='__main__':campaign()

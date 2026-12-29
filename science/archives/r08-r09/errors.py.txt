@@ -1,0 +1,49 @@
+from base import *
+rank={(r['c'],r['variant'],r['id']):r for r in load('rank.json')}
+focus='Q006 Q022 Q033 Q052 Q056 Q069 Q071 Q075'.split()
+def first(keys,possible):
+    return next((j for j,k in enumerate(keys,1) if k in possible),None)
+def report():
+    rows=[];diffs=[];losses=[]
+    for c,pairs in [('C0',[('B1','B3'),('B3','D10'),('D10','D10_R')]),('C3',[('B1','B3'),('B3','K10'),('K10','K10_R')])]:
+        ch=load(PRE/c/'chunks.json')
+        for q in qs:
+            id=q['question_id']
+            if not q['evidence']:continue
+            spans=gold(q,ch)
+            def hits(name):return rank[c,name,id]['hits']
+            for name in dict.fromkeys(['B1','B2','B3',*[b for a,b in pairs]]):
+                top=hits(name)[:5]
+                fractions=[coverage(v,[ch[h] for h in top]) for v in q['evidence']]
+                rows.append(dict(c=c,id=id,variant=name,focus=id in focus,first=[first(hits(name),s) for s in spans],fractions=fractions,
+                     redundant=rank[c,name,id]['redundancy'],sources=len({ch[h]['doc'] for h in top})))
+            for j,(v,s) in enumerate(zip(q['evidence'],spans),1):
+                for before,after in pairs:
+                    a,b=hits(before),hits(after)
+                    fa,fb=[coverage(v,[ch[h] for h in ids[:5]]) for ids in (a,b)]
+                    x,y=first(a,s),first(b,s)
+                    diffs.append(dict(c=c,id=id,proof=j,before=before,after=after,rank0=x,rank1=y,
+                          coverage0=fa,coverage1=fb,gain=int(fb==1)-int(fa==1),delta=fb-fa,
+                          rank_delta=x-y if x and y else None,red_delta=rank[c,after,id]['redundancy']-rank[c,before,id]['redundancy']))
+                for h in sorted(s.intersection(hits('B1')[:5])-set(hits('B3')[:5])):
+                    def ranks(k):return {m:first(hits(m),{k}) for m in ('B1','B2','B3')}
+                    def value(k):
+                        return sum(1/(60+j) for m in ['B1','B2'] if (j:=ranks(k)[m]) is not None)
+                    # Utiliser la liste FAISS brute à 40 pour les égalités de rang.
+                    import faiss,numpy as np
+                    raw=faiss.read_index(str(PRE/c/'index.faiss'))
+                    ix=next(j for j,item in enumerate(qs) if item['question_id']==id)
+                    vector=[list(ch)[k] for k in raw.search(np.load('queries.npy')[ix:ix+1],40)[1][0]]
+                    table=rrf(vector,hits('B2'),60,1,40)[1]
+                    boundary=hits('B3')[4]
+                    losses.append(dict(c=c,id=id,proof=j,passage=h,**ranks(h),vector40=first(vector,{h}),
+                                score=table.get(h,0),cutoff=table[boundary],cut_vector=first(vector,{boundary}),
+                                cut_lexical=first(hits('B2'),{boundary}),selected=first(hits(pairs[-1][0]),{h})))
+            if id in focus:
+                print(c,id,[(r['variant'],r['first'],[round(f,2) for f in r['fractions']]) for r in rows if r['c']==c and r['id']==id])
+    for c,a,b in dict.fromkeys((r['c'],r['before'],r['after']) for r in diffs):
+        sub=[r for r in diffs if (r['c'],r['before'],r['after'])==(c,a,b)]
+        print(c,a,b,[[r['id']+'.'+str(r['proof']) for r in sub if r['gain']==sign] for sign in (1,-1)])
+    csv('errors.csv',rows);csv('proof_delta.csv',diffs);csv('rrf_losses.csv',losses)
+    dump('errors.json',dict(questions=rows,changes=diffs,losses=losses))
+if __name__=='__main__':report()

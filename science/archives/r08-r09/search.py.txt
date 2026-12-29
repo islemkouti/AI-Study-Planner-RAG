@@ -1,0 +1,125 @@
+from base import *
+from retrieve import rss
+import faiss,numpy as np
+from time import perf_counter as clock
+def relevance(q,ch,engine):
+    if not q['evidence']:return {}
+    g={'I53':gold(q,ch)}
+    if hist[q['question_id'],'B3']['mapping']=='ok':
+        g['H50']=engine.gold(q)
+        require(g['H50'])
+    return g
+def measure(q,ch,spans,hits,scope):
+    g=set.union(*spans)
+    row=scores(spans,hits[:5])
+    for k in cfg['depths']:
+        if len(hits)<k and k>10:continue
+        xs=hits[:k]
+        count=len(g.intersection(xs))
+        row['r'+str(k)]=count/len(g)
+        row['p'+str(k)]=count/k
+        f=[coverage(v,[ch[h] for h in xs]) for v in q['evidence']] if scope=='I53' else [int(bool(s.intersection(xs))) for s in spans]
+        row['complete'+str(k)]=int(min(f)==1)
+        row['proofs'+str(k)]=sum(v==1 for v in f)
+        row['partial'+str(k)]=sum(0<v<1 for v in f)
+    return row
+def aggregate(c,name,records,details):
+    group=[r for r in details if r['variant']==name and r['c']==c]
+    result=[]
+    lat=dist([r['ms'] for r in records])
+    for scope in ('H50','I53'):
+        part=[r for r in group if r['scope']==scope]
+        require(len(part)==int(scope[1:]))
+        for by in ('all','language','category','contract'):
+            for val in sorted({r[by] for r in part}):
+                matching=[r for r in part if r[by]==val]
+                stat=dict(c=c,variant=name,scope=scope,segment=val,n=len(matching),ms=lat['mean'],p95=lat['p95'],
+                          peak=max(r['rss'] for r in records),redundancy=average([r['redundancy'] for r in records]))
+                for k in list(matching[0])[8:]:
+                    if all(k in r for r in matching):
+                        stat[k]=(sum if k.startswith(('complete','partial','proofs')) else statistics.mean)(r[k] for r in matching)
+                result.append(stat)
+    a=next(x for x in result if x['segment']=='all' and x['scope']=='I53')
+    h=next(x for x in result if x['segment']=='all' and x['scope']=='H50')
+    a['floor']=min(x['complete5']/x['n'] for x in result if x['scope']=='I53' and x['segment'] in {q['category'] for q in qs})
+    a['score']=.35*a['complete5']/53+.20*a['r5']+.15*a['mrr']+.15*a['ndcg']+.10*a['floor']+.05*h['r5']
+    return result
+def winner(options,ref):
+    ok=[s for s in options if s['peak']<2048 and s['p95']<2*ref['p95']+10]
+    best=max(s['score'] for s in ok)
+    return min([s for s in ok if s['score']>=best-.001],key=lambda x:(x['p95'],x['variant']))
+def campaign():
+    verify_all()
+    require(signature()==load('registration.json')['protocol_sha'])
+    encinfo=load('encoding.json')
+    require(sha(Path('queries.npy').read_bytes())==encinfo['digest'])
+    vectors=np.load('queries.npy')
+    data=units()
+    records=[];details=[];stats=[];choices=[];integrity={}
+    for c in cfg['chunks']:
+        ch,engine=source(c,data);keys=list(ch)
+        ix=faiss.read_index(str(PRE/c/'index.faiss'))
+        require(ix.metric_type==faiss.METRIC_INNER_PRODUCT and ix.d==384 and ix.ntotal==len(keys))
+        mat=ix.reconstruct_n(0,len(keys))
+        norms=np.linalg.norm(mat,axis=1)
+        require(np.isfinite(mat).all() and np.allclose(norms,1,atol=1e-5))
+        lex=BM25()
+        b=load(PRE/c/'bm25.json')
+        lex._lengths=b['_lengths'];lex._total_length=b['_total_length'];lex._postings=b['_postings']
+        terms=[set(tokenize(engine.by_id[k])) for k in keys]
+        ref={(r['id'],r['mode']):r['hits'] for r in load(PRE/c/'rank.json')}
+        cache=[];errs=[]
+        for q,v,encinfo1 in zip(qs,vectors,encinfo['rows']):
+            id=q['question_id'];query=q['question']
+            require(id==encinfo1['id'])
+            t=clock();D,I=ix.search(v.reshape(1,-1),40);V=I[0].tolist();t1=clock()
+            L=lex.rank(query,40);t2=clock()
+            sim=mat@v
+            errs.append(float(np.max(np.abs(sim[V]-D[0]))))
+            require(errs[-1]<1e-5 and float(np.max(sim))<=D[0,0]+1e-5)
+            cache.append((q,V,L,sim,encinfo1['ms']+1000*(t1-t),1000*(t2-t1),relevance(q,ch,engine)))
+        integrity[c]=dict(max_error=max(errs),min_norm=float(norms.min()),max_norm=float(norms.max()),class_index=type(ix).__name__)
+        def trial(name,parent=None):
+            runs=[]
+            for q,V,L,sim,vt,lt,relev in cache:
+                id=q['question_id']
+                t=clock()
+                if name=='B1':
+                    # FAISS peut départager les ex aequo différemment selon k.
+                    top=ix.search(vectors[len(runs):len(runs)+1],5)[1][0].tolist()
+                    ids=top+[j for j in V if j not in top]
+                    ms=vt
+                elif name=='B2':ids=L;ms=lt
+                else:
+                    ids,table=rrf(V,L,*cfg['rrf'][parent or name])
+                    if parent:ids=rerank(ids,table,sim,terms,set(tokenize(q['question'])),mat)
+                    ms=vt+lt+(clock()-t)*1000
+                hits=[keys[k] for k in ids]
+                require(len(set(hits))==len(hits) and len(hits)>=5)
+                if name in ('B1','B3'):require(hits[:5]==ref[id,name])
+                if c=='C0' and name=='B2':require(hits[:5]==hist[id,name]['hits'])
+                red=average([float(mat[x]@mat[y]) for j,x in enumerate(ids[:5]) for y in ids[:j]])
+                r=dict(c=c,variant=name,id=id,hits=hits,ms=ms,rss=max(rss(),max(x['rss'] for x in encinfo['rows']) if name!='B2' else 0),redundancy=red)
+                runs.append(r)
+                for scope,spans in relev.items():
+                    details.append(dict(c=c,variant=name,id=id,scope=scope,language=q['language'],category=q['category'],contract=q['answer_mode'],all='all',
+                                        **measure(q,ch,spans,hits,scope)))
+            records.extend(runs)
+            agg=aggregate(c,name,runs,details)
+            stats.extend(agg)
+            return next(s for s in agg if 'score' in s)
+        opts={name:trial(name) for name in ['B1','B2',*cfg['rrf']]}
+        refstat=opts['B3']
+        fusion=winner([opts[k] for k in cfg['rrf']],refstat)
+        rer=trial(fusion['variant']+'_R',fusion['variant'])
+        chosen=winner([fusion]+([rer] if rer['complete5']>=fusion['complete5'] and rer['score']>fusion['score'] else []),refstat)
+        choices.append(dict(c=c,parent=fusion['variant'],best=chosen['variant'],gain=chosen['score']-refstat['score'],score=chosen['score']))
+        for s in [*opts.values(),rer]:
+            print(c,s['variant'],s['complete5'],round(s['r5'],4),round(s['mrr'],4),round(s['ndcg'],4),round(s['score'],4))
+    best=max(choices,key=lambda x:x['score'] if x['gain']>0 else -1)
+    tasks=list(dict.fromkeys(x for x in (best['parent'],best['best']) if x!='B3')) if best['gain']>0 else []
+    dump('rank.json',records);dump('audit.json',integrity)
+    dump('metrics.json',stats);csv('metrics.csv',stats);csv('questions.csv',details)
+    dump('selection.json',dict(choices=choices,c=best['c'],tasks=tasks,rank_sha=sha(Path('rank.json').read_bytes())))
+    print(choices,tasks)
+if __name__=='__main__':campaign()

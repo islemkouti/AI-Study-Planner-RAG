@@ -1,0 +1,57 @@
+import sys,os
+from pathlib import Path
+OUT=Path(__file__).resolve().parent
+PRE=OUT.parent/'r06-r07'
+sys.path.insert(0,str(PRE))
+from common import *
+from metrics import scores
+os.chdir(OUT)
+sys.path.insert(0,str(OUT))
+from app.lexical import BM25,tokenize,reciprocal_rank_fusion
+cfg=load('protocol.json')
+def verify_all():
+    verify()
+    m=load(PRE/'SHA256.json')
+    require(sha((PRE/'SHA256.json').read_bytes())=='2aecc3029938d8d5021a38d0e5a7bc07f8e912d42c323ceff0a43a8245cd9ecb')
+    require(len(m)==121 and all(sha((PRE/p).read_bytes())==h for p,h in m.items()))
+def source(c,data):
+    ch=load(PRE/c/'chunks.json')
+    engine=e.Engine.__new__(e.Engine)
+    engine.by_id={k:text(data,x) for k,x in ch.items()}
+    engine.keys={}
+    for k,x in ch.items():
+        engine.keys.setdefault((x['doc'],x['page']!=None,x['page'] or x['line']),[]).append(k)
+    return ch,engine
+def rrf(v,l,const,w,d):
+    table={}
+    for ids,weight in ((v,w),(l,1)):
+        for j,k in enumerate(dict.fromkeys(ids[:d]),1):
+            table[k]=table.get(k,0)+weight/(const+j)
+    return sorted(table,key=table.get,reverse=True),table
+def rerank(ids,table,sim,terms,qt,matrix):
+    p=cfg['rerank']
+    rest=ids[:p['pool']]
+    top=table[ids[0]]
+    used=set();result=[]
+    for _ in range(len(rest)):
+        def utility(k):
+            bonus=len((terms[k]&qt)-used)/max(1,len(qt))
+            redundancy=max((float(matrix[j]@matrix[k]) for j in result),default=0)
+            return p['rrf']*table[k]/top+p['cos']*float(sim[k])+p['novel']*bonus-p['redundancy']*max(0,redundancy)
+        a=max(rest,key=utility)
+        used.update(terms[a]);result.append(a);rest.remove(a)
+    return result+ids[p['pool']:]
+def average(items):return statistics.mean(items) if items else None
+def utilization():
+    a=(ctypes.c_uint64*3)()
+    require(ctypes.windll.kernel32.GetSystemTimes(*(ctypes.byref(a,j*8) for j in range(3))))
+    return list(a)
+def cpu(a,b):
+    idle,k,u=[y-x for x,y in zip(a,b)]
+    return 100*(1-idle/max(1,k+u))
+def signature():
+    return sha(Path('protocol.json').read_bytes())
+if __name__=='__main__':
+    verify_all()
+    from datetime import datetime,timezone
+    dump('registration.json',dict(utc=datetime.now(timezone.utc).isoformat(),protocol_sha=signature(),dev=pin))

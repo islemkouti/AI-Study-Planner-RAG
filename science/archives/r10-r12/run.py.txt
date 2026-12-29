@@ -1,0 +1,89 @@
+from pack import *
+from context import build
+from guard import *
+def count(t):return len(enc(t).ids)
+def put(p,x):
+    tmp=p.with_suffix('.tmp');dump(tmp,x);require(not p.exists());tmp.rename(p)
+def stage():
+    ch,g=source('C0',units())
+    return ch,g
+def payload(q,s):
+    return json.dumps(dict(question=q,retrieval=True,sources=s),ensure_ascii=False)
+def inputs(id,kind,ch,g):
+    return build(Q[id]['question'],ranks[id],ch,g.by_id,kind,count)
+def coverage_info(id,hits,ch):
+    return [coverage(v,[ch[k] for k in hits]) for v in Q[id]['evidence']]
+def prepare():
+    check();protocol()
+    ch,g=stage()
+    rows=[];ctx={}
+    for id,q in Q.items():
+        r=D(id)
+        for kind in ['CT0','CT1','CT2']:
+            keys,s=inputs(id,kind,ch,g)
+            require(all(t.endswith(g.by_id[k]) for k,t in zip(keys,s.values())))
+            fractions=coverage_info(id,keys,ch)
+            full=int(min(fractions)==1) if fractions else None
+            if kind=='CT0':
+                require(keys==r['hits'] and s=={f'S{j}':g.by_id[k] for j,k in enumerate(r['hits'],1)})
+            costs=sum(count(t) for t in s.values())
+            if kind=='CT2':require(costs<=1200)
+            row=dict(id=id,kind=kind,keys=keys,input_sha=sha(payload(q['question'],s).encode()),tokens=costs,
+                     fractions=fractions,full=full,signals=len(s)-len(filter_sources(s)))
+            ctx[kind+'-'+id]=row
+            if kind=='CT0' and fractions:
+                sets=[set(tokenize(g.by_id[k])) for k in keys]
+                spans=gold(q,ch)
+                rows.append(dict(id=id,mode=q['answer_mode'],lang=q['language'],full=full,refusal=r['metrics']['abstained'],
+                  first=[next((j for j,k in enumerate(keys,1) if k in span),None) for span in spans],
+                  extras=sum(k not in set.union(*spans) for k in keys),duplicates=5-len(set(s.values())),
+                  jaccard=average([len(a&b)/max(1,len(a|b)) for j,a in enumerate(sets) for b in sets[:j]]),
+                  fractions=fractions,ids=r['prediction']['citations'],action=r['prediction']['action'],f1=r['metrics']['f1']))
+    require(sum(r['full'] for r in rows)==46 and sum(r['full']*r['refusal'] for r in rows)==19)
+    dump('contexts.json',ctx);csv('contexts.csv',list(ctx.values()));csv('diagnostic.csv',rows)
+    for k in ['CT0','CT1','CT2']:
+        sub=[r for r in ctx.values() if r['kind']==k]
+        print(k,sum(r['full'] or 0 for r in sub),sum(r['signals'] for r in sub),max(r['tokens'] for r in sub),average([r['tokens'] for r in sub]))
+def call(dest,system,user,schema):
+    h=digest([system,user,schema,e.OPTIONS,e.DIGEST])
+    if dest.exists():
+        result=load(dest);require(result['hash']==h);return result
+    mem()
+    start=now();before=ram();u=utilization()
+    t=time.perf_counter()
+    r=e.local('chat',dict(model=e.MODEL,options=e.OPTIONS,format=schema,stream=False,keep_alive='5m',
+         messages=[dict(role='system',content=system),dict(role='user',content=user)]))
+    ms=(time.perf_counter()-t)*1000
+    complete=bool(r.get('done') and r.get('done_reason')!='length' and 0<r['prompt_eval_count']<3584 and r['eval_count']<=512)
+    raw=r['message']['content']
+    try:obj=strict(raw);valid=True
+    except ValueError:obj=None;valid=False
+    result=dict(hash=h,prediction=obj if complete else None,raw=raw,complete=complete,reason=r.get('done_reason'),valid_json=valid,ms=ms,inp=r['prompt_eval_count'],out=r['eval_count'],
+        start=start,end=now(),cpu=cpu(u,utilization()),free=min(before[0],ram()[0]))
+    put(dest,result)
+    if not complete:
+        print('INCOMPLETE',dest.stem,result['reason'],result['inp'],result['out'],flush=True)
+        require(result['reason']=='length' and result['inp']<3584 and result['out']<=512,'context')
+    return result
+def preflight():
+    check();protocol();require(e.preflight()==model['revision'])
+    print('RAM',ram(),flush=True)
+def generate(kind,p,id,ch,g,ctx,protected=False):
+    keys,s=inputs(id,kind,ch,g)
+    info=ctx[kind+'-'+id]
+    require(info['keys']==keys and info['input_sha']==sha(payload(Q[id]['question'],s).encode()))
+    if protected:s=filter_sources(s)
+    path=Path('qa')/(kind+'-'+p+'-'+id+('-shield' if protected else '')+'.json')
+    if not path.exists():require(len(list(Path('qa').glob('*.json')))<280)
+    return call(path,Path(p+'.txt').read_text(encoding='utf8'),payload(Q[id]['question'],s),e.SCHEMA)
+def pilot():
+    preflight()
+    Path('qa').mkdir(exist_ok=True)
+    ch,g=stage();ctx=load('contexts.json')
+    for j,id in enumerate(protocol()['pilot']):
+        for k in (['CT1','CT2'] if j%2==0 else ['CT2','CT1']):
+            if ctx[k+'-'+id]['input_sha']!=ctx['CT0-'+id]['input_sha']:generate(k,'P0',id,ch,g,ctx)
+        print(j+1,ram(),flush=True)
+if __name__=='__main__':
+    if sys.argv[1]=='prepare':prepare()
+    elif sys.argv[1]=='pilot':pilot()

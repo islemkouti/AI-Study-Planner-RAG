@@ -1,0 +1,59 @@
+from common import *
+kind=load('selection.json')['kind']
+data=units()
+rows=[];summaries={}
+def mean(a):return statistics.mean(a) if a else None
+for c in ('C0',kind):
+    ch=load(c+'/chunks.json')
+    engine=e.Engine.__new__(e.Engine)
+    engine.by_id={k:text(data,x) for k,x in ch.items()}
+    engine.keys={}
+    for k,x in ch.items():
+        engine.keys.setdefault((x['doc'],x['page']!=None,x['page'] or x['line']),[]).append(k)
+    for q in qs:
+        id=q['question_id']
+        r=hist[id,'B3'] if c=='C0' else load('generation/'+id+'.json')
+        m=r['metrics']
+        spans=gold(q,ch)
+        hits=r['hits']
+        pred=r['prediction']
+        selected=[ch[h] for j,h in enumerate(hits,1) if f'S{j}' in pred['citations']]
+        exact=engine.gold(q)
+        hm=e.score(q,'B3',hits,exact,pred)
+        im=e.score(q,'B3',hits,spans,pred)
+        for k in ('action_correct','em','f1','abstained'):require(m.get(k)==im.get(k))
+        aligned=hist[id,'B3']['mapping']=='ok'
+        if aligned:require(exact)
+        rows.append(dict(config=c,id=id,language=q['language'],category=q['category'],contract=q['answer_mode'],
+             action=pred['action'],correct=m['action_correct'],f1=m.get('f1'),em=m.get('em'),abstain=m['abstained'],
+             historical_accuracy=hm.get('citation_accuracy') if aligned else None,
+             historical_coverage=hm.get('citation_coverage') if aligned else None,
+             interval_accuracy=im.get('citation_accuracy'),interval_coverage=im.get('citation_coverage'),
+             fully_cited=mean([int(coverage(v,selected)==1) for v in q['evidence']]),
+             all_evidence=int(all(coverage(v,[ch[h] for h in hits])==1 for v in q['evidence'])) if spans else None,
+             gen_ms=m['generation_ms'],total_ms=m['latency_ms'],inp=m['input_tokens'],out=m['output_tokens']))
+    g=[r for r in rows if r['config']==c]
+    vals=lambda k:[r[k] for r in g if r[k]!=None]
+    means={k:mean(vals(k)) for k in ('correct','f1','em','historical_accuracy','historical_coverage','interval_accuracy','interval_coverage','fully_cited')}
+    tp=sum(r['abstain'] for r in g if r['contract']=='abstain')
+    means.update(tp=tp,fp=sum(vals('abstain'))-tp,abstain_f1=2*tp/(14+sum(vals('abstain'))),
+       abstain_answerable=sum(r['abstain'] for r in g if r['f1']!=None),
+       abstain_full=sum(r['abstain'] for r in g if r['all_evidence']),
+       clarify=sum(r['correct'] for r in g if r['contract']=='clarify'),
+       inputs=sum(vals('inp')),outputs=sum(vals('out')),max_in=max(vals('inp')),max_out=max(vals('out')),
+       generation=dist(vals('gen_ms')),total=dist(vals('total_ms')),warm69=dist(vals('gen_ms')[1:]),
+       n_cites50=len(vals('historical_accuracy')),n_cites53=len(vals('interval_accuracy')))
+    summaries[c]=means
+    print(c,{k:round(v,4) if isinstance(v,float) else v for k,v in means.items()})
+delta=[]
+for a,b in zip(rows[:70],rows[70:]):
+    require(a['id']==b['id'])
+    delta.append(dict(id=a['id'],before=a['action'],after=b['action'],action_delta=b['correct']-a['correct'],
+        coverage_delta=b['all_evidence']-a['all_evidence'] if a['f1']!=None else None,
+        f1_delta=b['f1']-a['f1'] if a['f1']!=None else None))
+for field in ['action_delta','coverage_delta','f1_delta']:
+    print(field,collections.Counter('gain' if r[field]>0 else 'loss' if r[field]<0 else 'same' for r in delta if r[field]!=None))
+csv('paired.csv',delta)
+csv('responses.csv',rows)
+dump('before_after.json',summaries)
+csv('before_after.csv',[dict(metric=k,C0=v,selected=summaries[kind][k],delta=summaries[kind][k]-v) for k,v in summaries['C0'].items() if not isinstance(v,dict)])

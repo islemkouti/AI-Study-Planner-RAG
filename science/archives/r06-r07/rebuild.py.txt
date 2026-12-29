@@ -1,0 +1,24 @@
+"""Reconstruire les index sans réécrire les fichiers initiaux ni relancer Ollama."""
+from retrieve import *
+verify()
+src=units()
+encoder=Small()
+encoder._encode(['objet imaginaire'])
+results=[]
+for kind in configs:
+    mem()
+    dest=Path(kind)
+    start=clock()
+    ch=chunks(src,kind)
+    require(ch==load(dest/'chunks.json'))
+    ix=faiss.IndexFlatIP(384)
+    lex=BM25()
+    for d in src:
+        texts=[text(src,x) for x in ch.values() if x['doc']==d]
+        ix.add(encoder._encode(texts))
+        lex.add(texts)
+    require(faiss.serialize_index(ix).tobytes()==(dest/'index.faiss').read_bytes())
+    require(json.dumps(vars(lex),ensure_ascii=False,indent=1)==(dest/'bm25.json').read_text(encoding='utf8'))
+    results.append(dict(config=kind,seconds=clock()-start,identical=True))
+    print(kind,'FAISS BM25 OK',flush=True)
+dump('repro.json',results)

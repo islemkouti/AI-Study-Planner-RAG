@@ -1,0 +1,30 @@
+from base import *
+import xml.etree.ElementTree as ET
+def fmt(x):return f'{100*x:.1f} %'.replace('.',',')
+def chart(name,title,subtitle,labels,panels,note):
+    colors=['#566c85','#bb612d','#195b9f','#00766b','#845ab5','#168483']
+    h=180+len(labels)*44
+    doc=[f'<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="{h+100}" viewBox="0 0 1150 {h+100}"><rect width="1150" height="{h+100}" fill="#f3f6f9"/><g font-family="Segoe UI, Arial, sans-serif" fill="#193649">',
+    f'<text x="35" y="36" font-weight="bold" letter-spacing="2" fill="#087368">AI STUDY PLANNER   /   DEV     •     R08 – R09</text><text x="35" y="79" font-size="31" font-weight="700">{title}</text><text x="35" y="111" font-size="17">{subtitle}</text>']
+    for j,(label,values,scale,format_value) in enumerate(panels):
+        x=32+366*j
+        doc.append(f'<rect x="{x}" y="134" width="354" height="{h-105}" rx="12" fill="white"/><text x="{x+14}" y="170" font-weight="bold" font-size="18">{label}</text>')
+        for t,(lab,v) in enumerate(zip(labels,values)):
+            y=192+44*t
+            doc.append(f'<text x="{x+14}" y="{y+17}" font-size="15">{lab}</text>')
+            if v!=None:
+                doc.append(f'<rect x="{x+88}" y="{y}" width="175" height="21" fill="#edf1f5"/><rect x="{x+88}" y="{y}" width="{175*v/scale}" height="21" fill="{colors[t]}"/>')
+            doc.append(f'<text x="{x+339}" y="{y+17}" text-anchor="end" font-size="16">{format_value(v) if v!=None else "—"}</text>')
+    doc.append(f'<text x="36" y="{h+70}" font-size="15">{note}</text></g></svg>')
+    s=''.join(doc);ET.fromstring(s)
+    with open(name+'.svg','x',encoding='utf8') as f:f.write(s)
+results=load('metrics.json')
+for c,names in [('C0',['B1','B2','B3','D10','D10_R']),('C3',['B1','B2','B3','K10','K10_R'])]:
+    def values(k):return [next(r[k] for r in results if r['c']==c and r['segment']=='all' and r['scope']=='I53' and r['variant']==n) for n in names]
+    chart('retrieval_'+c,'Recherche et reclassement sur '+c,'53 questions répondables • Alignement par intervalles • 5 passages finaux',names,
+       [('Questions complètes',values('complete5'),53,lambda n:f'{n}/53'),('Recall@5',values('r5'),1,fmt),('MRR@5',values('mrr'),1,lambda x:f'{x:.4f}')],
+       'D10 limite chaque liste à dix candidats. K10 change la constante RRF. Le suffixe _R désigne le reclassement léger.')
+a=load('comparison.json')
+chart('generation','Résultats des six systèmes sur DEV','Réponses sur 53 questions • Actions sur 70 questions • Citations sur 50 questions alignables',[x['model'] for x in a],
+    [(name,[r[k] for r in a],1,fmt) for name,k in [('F1 lexical','f1'),('Action correcte','action_correct'),('Couverture des citations','coverage50')]],
+    'C3-B3 reprend R07. D10 utilise C0. Les tirets signalent une mesure non applicable. Le F1 lexical ne mesure pas la vérité scientifique.')

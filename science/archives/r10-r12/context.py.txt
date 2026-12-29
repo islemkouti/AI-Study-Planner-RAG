@@ -1,0 +1,33 @@
+from app.lexical import tokenize
+def build(question,ordered,meta,passages,kind,count):
+    if kind=='CT0':
+        keys=ordered[:5]
+        return keys,{'S'+str(j):passages[k] for j,k in enumerate(keys,1)}
+    def render(k):
+        x=meta[k]
+        loc='page '+str(x['page']) if x['page'] else 'line '+str(x['line'])
+        return f"[{x['doc']} | {loc}]\n"+passages[k]
+    pool=list(dict.fromkeys(ordered[:5 if kind=='CT1' else 10]))
+    seen=set();unique=[]
+    for k in pool:
+        text=passages[k]
+        if text not in seen:unique.append(k);seen.add(text)
+    if kind=='CT1':
+        order=list(dict.fromkeys(meta[k]['doc'] for k in unique))
+        keys=sorted(unique,key=lambda k:(order.index(meta[k]['doc']),meta[k]['page'] or meta[k]['line'],meta[k]['start']))
+    elif kind=='CT2':
+        terms=set(tokenize(question));used=set();keys=[];budget=1200
+        words={k:set(tokenize(passages[k])) for k in unique}
+        costs={k:count(render(k)) for k in unique}
+        while len(keys)<5:
+            eligible=[k for k in unique if k not in keys and costs[k]<=budget]
+            if not eligible:break
+            def merit(k):
+                new=len((words[k]&terms)-used)/max(1,len(terms))
+                diversity=not any(meta[j]['doc']==meta[k]['doc'] for j in keys)
+                redundancy=max([len(words[k]&words[j])/max(1,len(words[k]|words[j])) for j in keys] or [0])
+                return 1/(2+pool.index(k))+.42*new+.055*diversity-.12*redundancy
+            k=eligible[0] if not keys else max(eligible,key=merit)
+            keys.append(k);budget-=costs[k];used.update(words[k])
+    else:raise ValueError('context')
+    return keys,{'S'+str(j):render(k) for j,k in enumerate(keys,1)}

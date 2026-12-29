@@ -1,0 +1,3 @@
+L'accessibilité (parfois abrégée en A11Y pour accessibility en anglais) désigne le fait de permettre au plus grand nombre d'utiliser des sites web, y compris les personnes ayant des capacités limitées. Le moyen le plus courant d'y parvenir est de s'assurer que les technologies d'assistance fonctionnent correctement pour accéder au contenu. Ces technologies incluent les lecteurs d'écran, les loupes d'écran, les outils de reconnaissance vocale et les dispositifs d'entrée alternatifs.
+Vous pouvez mesurer l'accessibilité de votre site web à l'aide d'outils comme Lighthouse (angl.) et l'inspecteur d'accessibilité de Firefox (angl.).
+L'accessibilité du web est formellement définie et discutée au sein du W3C via la Web Accessibility Initiative (WAI).

@@ -1,0 +1,216 @@
+from pathlib import Path
+import json,hashlib,csv,sys,os
+root=Path('D:/RAG/experiments')
+R=root/'r04-review';D=root/'r04-dataset';O=Path(__file__).resolve().parent
+def read(p):return json.loads(p.read_bytes())
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+import re
+def dev_rows(data,split,name):
+    # Each array entry has its own brace at indent 2 (R04-C).
+    # Opaque lines for other splits are skipped without deserializing their fields.
+    wanted={i for i,s in split[name].items() if s=='DEV'}
+    found=set()
+    key=b'question_id' if name=='questions' else b'comparison_id'
+    with (data/(name+'.json')).open('rb') as f:
+        for line in f:
+            if line.strip()==b'{' and len(line)-len(line.lstrip())==2:
+                first=next(f)
+                m=re.fullmatch(rb'\s*"'+key+rb'":\s*"([QC]\d{3})",\s*',first)
+                if not m:raise ValueError('structure')
+                i=m[1].decode()
+                if i not in wanted:continue
+                lines=[line,first]
+                for b in f:
+                    if b.rstrip() in (b'  }',b'  },'):break
+                    lines.append(b)
+                row=json.loads(b''.join(lines)+b'}')
+                if row['split']!='DEV' or row[key.decode()]!=i or i in found:raise ValueError('split')
+                found.add(i)
+                yield row
+    if found!=wanted:raise ValueError('missing')
+
+import collections, itertools, difflib, unicodedata, statistics
+import pymupdf
+from functools import lru_cache
+from tempfile import NamedTemporaryFile
+
+def write(name,value):
+    text=value if isinstance(value,str) else json.dumps(value,ensure_ascii=False,indent=2,allow_nan=False)+'\n'
+    with NamedTemporaryFile('w',dir=O,delete=False,encoding='utf8') as f:
+        f.write(text)
+    os.replace(f.name,O/name)
+def clean(x):
+    return ' '.join(unicodedata.normalize('NFKC',x).casefold().split())
+def words(x):
+    return re.findall(r'\w+',clean(x))
+def similarity(l,r):
+    a,b=set(words(l)),set(words(r))
+    return max(len(a&b)/max(1,len(a|b)),difflib.SequenceMatcher(None,clean(l),clean(r),autojunk=False).ratio())
+def counter(arr):
+    return dict(sorted(collections.Counter(arr).items()))
+def frspace(text):
+    return re.sub(r'[ \t]+\?$','\u202f?',text.rstrip())
+def main():
+    split=read(D/'split_manifest.json')
+    for name in ['questions.json','comparisons.json']:
+        if sha(D/name)!=split['file_sha256'][name]:raise ValueError('dataset')
+    events=[e for e in read(R/'review_decisions.json')['events'] if e['id']=='Q001']
+    undone={p for e in events if e['status']=='undo' for p in e['parents']}
+    events=[e for e in events if e['status']!='undo' and e['uid'] not in undone]
+    old={p for e in events for p in e['parents']}
+    decisions=[e for e in events if e['uid'] not in old]
+    q={a['question_id']:a for a in dev_rows(D,split,'questions')}
+    pairs={a['comparison_id']:a for a in dev_rows(D,split,'comparisons')}
+    if (len(q),len(pairs))!=(70,35):raise ValueError('DEV')
+    cp=root/'r04-corpus-final'
+    if sha(cp/'manifeste.json')!=split['source_sha256']['manifeste.json']:raise ValueError('corpus')
+    used={e['document_id'] for a in q.values() for e in a['evidence']}
+    docs={d['document_id']:d for d in read(cp/'manifeste.json')['documents'] if d['document_id'] in used}
+    @lru_cache(None)
+    def units(i):
+        p=cp/docs[i]['relative_path']
+        if sha(p)!=split['source_sha256'][i]:raise ValueError('hash')
+        if p.suffix=='.txt':return p.read_text(encoding='utf-8-sig').splitlines()
+        with pymupdf.open(p) as f:return [x.get_text('text',sort=True).strip() for x in f]
+    rank=['critique','majeure','mineure']
+    findings={i:[] for i in [*q,*pairs]}
+    props={i:[] for i in findings}
+    def flag(i,k,n,note):
+        if not any(x['type']==k for x in findings[i]):
+            findings[i].append(dict(type=k,priority=rank[n],note=note))
+    def prop(i,k,field,before,after,why):
+        props[i].append(dict(kind=k,field=field,before=before,after=after,reason=why))
+    details={};links=[];same=collections.defaultdict(list)
+    instructions={
+      'reponse_longue':'Produire une réponse directe en une ou deux phrases et garder les preuves séparées.',
+      'metadonnees_reponse':'Retirer les mentions administratives après vérification du sens.',
+      'question_administrative':'Remplacer par une question de compréhension et revoir les questions liées.',
+      'generique':'Préciser le contexte et la notion attendue.',
+      'artificielle':'Remplacer les indices artificiels par un cas plausible restant hors corpus.',
+      'copie_preuves':'Reformuler la réponse canonique indépendamment des citations.',
+      'unite_entiere':'Restreindre la preuve à la portion utile, puis recalculer les offsets.',
+      'paraphrase_proche':'Modifier la structure de la reformulation en conservant la cible.',
+      'paraphrase_bilingue':'Contrôler manuellement la fidélité et la diversité de la traduction.',
+      'interdocuments':'Vérifier que retirer chaque source rend la réponse incomplète. Demander une relation explicite.',
+      'preuves_multiples':'Vérifier la contribution propre de chaque passage et la nécessité des deux.',
+      'sans_reponse':'Rechercher une réponse alternative sur le périmètre autorisé. Confier la vérification exhaustive au validateur indépendant.',
+      'ambiguite':'Vérifier deux interprétations plausibles et la clarification.',
+      'reponse_reutilisee':'Comparer les intentions hors couples de paraphrases prévus.',
+      'synthese_previsible':'Diversifier le vocabulaire et les indices de version, puis refaire annoter la paire en aveugle.',
+      'difficulte':'Faire estimer la difficulté indépendamment de la catégorie.',
+      'paire_repetee':'Éviter que le même fragment permette de reconnaître le scénario.',
+      'quasi_doublon':'Conserver seulement les intentions distinctes ou rattacher les variantes au même groupe.',
+      'repetition':'Vérifier et dédupliquer les phrases redondantes.',
+      'preuve_invalide':'Reprendre la localisation et la citation avant toute acceptation.',
+      'doublon':'Réexaminer la duplication et son groupe.',
+      'copie_exacte':'Vérifier le besoin de synthèse ou de réponse concise.'}
+    for i,a in q.items():
+        t=a['question'];ans=a['expected_answer'] or '';ev=a['evidence'];cat=a['category'];n=len(words(ans))
+        details[i]=dict(words=n,characters=len(ans),category=cat,language=a['language'],difficulty=a['difficulty'],evidence_count=len(ev))
+        if n>45 or len(ans)>300:flag(i,'reponse_longue',0 if n>90 or len(ans)>600 else 1,f'{n} mots, {len(ans)} caractères.')
+        if re.search(r'(?i)\b(?:problem set\s*\d|professors?|massachusetts institute|handed out|due:|fall 20\d\d|lecture\s+\d|openCourseWare|recitation\s+\d|copyright|terms of use|assigned:|©)',ans):
+            flag(i,'metadonnees_reponse',1,'Indices de titre, en-tête, date ou attribution. Pertinence à vérifier.')
+        if re.search(r'(?i)which problem set|quel numéro|which course number|enseignement numéroté|à quelle date|when is .+due|its title|auteur|who wrote|quel titre|quel paradigme .+devoir',t):
+            flag(i,'question_administrative',1,'Cible administrative ou centrée sur le titre.')
+        if len(words(t))<8 or re.search(r'(?i)qu.est.ce qu|how does .{1,16} work|quel est le rôle|what is the best|selon la notice',t):
+            flag(i,'generique',2,'Question courte ou tournure générique. Peut être voulue.')
+        if re.search(r'(?i)\b(?:[a-z]+-\d{1,3}|studyverify|yesterday|aujourd.hui|actuel|2025|class average|median grade|note médiane)\b',t):
+            flag(i,'artificielle',1,'Date, identifiant ou contexte spécifique pouvant révéler la classe.')
+        if ev:
+            if clean(ans)==clean(' '.join(e['quote'] for e in ev)):flag(i,'copie_preuves',2,'Référence intégralement extractive. Ce signal ne suffit pas à invalider la réponse.')
+            same[clean(ans)].append(i)
+            if any(clean(ans)==clean(e['quote']) for e in ev):details[i]['single_quote_copy']=True
+            for e in ev:
+                s=units(e['document_id'])[(e['page'] or e['line'])-1]
+                if e['quote']!=s[e['start']:e['end']]:flag(i,'preuve_invalide',0,'Écart au texte source.')
+                if clean(ans)==clean(s):flag(i,'unite_entiere',1,'Réponse égale à une page PDF ou à une ligne TXT complète.')
+            sentences=[clean(x) for x in re.split(r'(?<=[.!?])\s+',ans) if len(words(x))>=5]
+            if len(set(sentences))<len(sentences):flag(i,'repetition',1,'Phrase longue identique dans la réponse.')
+        if cat=='paraphrase':
+            orig=q[a['paraphrase_of']]
+            if orig['language']!=a['language']:flag(i,'paraphrase_bilingue',2,'La distance lexicale entre langues ne valide pas la paraphrase.')
+            if similarity(t,orig['question'])>=.8:flag(i,'paraphrase_proche',1,'Similarité lexicale ≥ 0,80.')
+        if cat in ['interdocument','multi_evidence']:
+            many=cat=='interdocument'
+            missing=len(ev)<2 or (many and len({e['document_id'] for e in ev})<2)
+            weak=not missing and (similarity(ev[0]['quote'],ev[1]['quote'])>.6 or min(len(words(e['quote'])) for e in ev)<12)
+            details[i]['weak_pair']=missing or weak
+            flag(i,'interdocuments' if many else 'preuves_multiples',0 if missing else 1 if weak or many else 2,'Structure insuffisante.' if missing else 'Redondance ou preuve courte.' if weak else 'Nécessité conjointe à justifier. Deux extraits ne la garantissent pas.')
+        if cat=='unanswerable':flag(i,'sans_reponse',1,'Absence non démontrée par ce contrôle DEV.')
+        if cat=='ambiguous':flag(i,'ambiguite',2,'Clarification à contrôler.')
+        if a['language']=='fr' and frspace(t)!=t:
+            prop(i,'mechanical','question',t,frspace(t),'Espace fine insécable devant le point d’interrogation français.')
+        if ev and len(ev)==1 and n>20:
+            parts=[x.strip() for x in re.split(r'(?<=[.!?])\s+',ans) if 5<=len(words(x))<min(40,n)]
+            if parts:
+                common=set(words(t))-{w for w in words(t) if len(w)<4}
+                best=max(parts,key=lambda x:len(common&set(words(x))))
+                if common&set(words(best)):prop(i,'semantic','expected_answer',ans,best,'Phrase repérée par recouvrement lexical. Complétude et langue à contrôler.')
+        if i=='Q001':
+            vals=set(re.findall(r'(?i)\bproblem\s+set\s+(\d+)\b',ans))
+            if len(vals)==1:prop(i,'semantic','expected_answer',ans,'Problem Set '+next(iter(vals))+'.','Réponse ciblée au numéro demandé. Vérifier aussi l’intérêt pédagogique de la question.')
+    for i,j in itertools.combinations(q,2):
+        x,y=q[i],q[j]
+        if x['language']!=y['language']:continue
+        r=similarity(x['question'],y['question'])
+        if r>=.78:
+            links.append([i,j,round(r,3)])
+            for k in [i,j]:flag(k,'doublon' if clean(x['question'])==clean(y['question']) else 'quasi_doublon',0 if clean(x['question'])==clean(y['question']) else 1,'Comparaison lexicale '+i+' / '+j)
+    for ids in same.values():
+        if len({q[i]['paraphrase_of'] or i for i in ids})>1:
+            for i in ids:flag(i,'reponse_reutilisee',1,'Même référence hors couple prévu : '+', '.join(ids))
+    diff={k:counter(a['difficulty'] for a in q.values() if a['category']==k) for k in sorted({a['category'] for a in q.values()})}
+    for i,a in q.items():
+        if len(diff[a['category']])==1:flag(i,'difficulte',2,'Difficulté constante dans cette catégorie DEV.')
+    fragments=collections.Counter(clean(a[k]) for a in pairs.values() for k in ['left','right'])
+    templates=collections.defaultdict(list)
+    for i,a in pairs.items():
+        key=re.sub(r'\d+','#',clean(a['left']+' | '+a['right']))
+        templates[key].append(i)
+    for ids in templates.values():
+        if len(ids)>1 and len({pairs[i]['category'] for i in ids})==1:
+            for i in ids:flag(i,'gabarit_recurrent',1,'Gabarit identique hors nombres, toujours associé à la même classe. Diversifier les scénarios.')
+    instructions['gabarit_recurrent']='Changer la structure et varier les indices indépendamment de la classe.'
+    cue=0
+    for i,a in pairs.items():
+        s=clean(a['left']+' '+a['right'])
+        guess='potentially_outdated' if re.search('remplace explicitement|explicitly replaces',s) else 'contradiction' if re.search('fiche a, version|sheet a, release',s) else 'compatible' if re.search('fixe à| sets ',s) else None
+        details[i]=dict(category=a['category'],language=a['language'],cue_match=guess==a['category'])
+        if guess==a['category']:
+            cue+=1;flag(i,'synthese_previsible',1,'Classe retrouvée par indices lexicaux du gabarit. Diagnostic interne, pas une mesure indépendante.')
+        if any(fragments[clean(a[k])]>1 for k in ['left','right']):flag(i,'paire_repetee',2,'Un fragment est partagé entre scénarios ou paires.')
+    for i,L in findings.items():
+        if i=='Q001' and any(e['id']==i and e['status']=='correction' for e in decisions):
+            flag(i,'avis_humain',0,'Décision À corriger déjà enregistrée. Priorité de revue.')
+        details[i]['priority']=min((x['priority'] for x in L),key=rank.index,default='aucune')
+        details[i]['flags']=L
+        if L:props[i].append(dict(kind='human',field='review',reason=' '.join(dict.fromkeys(instructions.get(x['type'],'Respecter la décision humaine existante.') for x in L))))
+
+    version=hashlib.sha256(json.dumps(split,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+    stats=dict(questions=len(q),comparisons=len(pairs),by_type=counter(x['type'] for L in findings.values() for x in L),
+        priority=counter(a['priority'] for a in details.values()),difficulty=diff,levels=counter(a['difficulty'] for a in q.values()),
+        proposals=counter(x['kind'] for L in props.values() for x in L),semantic_items=sum(any(x['kind']=='semantic' for x in L) for L in props.values()),
+        similar_pairs=len(links),weak=counter(x['category'] for x in details.values() if x.get('weak_pair')),
+        single_quote=sum(x.get('single_quote_copy',False) for x in details.values()),cue_hits=cue,
+        q001_active=any(e['status']=='correction' for e in decisions),q001_suggestions=[x['kind'] for x in props['Q001']])
+    stats['predictable_union']=sum(any(x['type'] in ('gabarit_recurrent','synthese_previsible') for x in findings[i]) for i in pairs)
+    write('quality_audit.json',dict(version=version,items=details,similar=links))
+    write('quality_statistics.json',stats)
+    write('proposed_corrections.json',dict(version=version,items=props))
+    write('quality_report.md',"""# R04-E · Revue DEV
+Les signaux se cumulent. La priorité par candidat retient le niveau maximal. Une alerte ne vaut ni rejet ni validation. Q001 est prioritaire si la demande humaine reste active au moment de l’audit.
+
+## Méthode
+- Réponse longue au-delà de 45 mots ou 300 caractères, critique au-delà de 90 mots ou 600 caractères. Métadonnées et formulations stéréotypées repérées par motifs.
+- Copie après normalisation NFKC, casse et espaces. Le passage désigne la citation ou leur concaténation, pas un chunk. Unité entière signifie page ou ligne. Citations vérifiées par offsets.
+- Même langue, maximum de Jaccard lexical et SequenceMatcher ≥ 0,78 pour les voisins, 0,80 pour la proximité des paraphrases. Une traduction nécessite une relecture.
+- Deux preuves attendues, sources distinctes en interdocuments. Signal faible si similarité > 0,60 ou extrait de moins de 12 mots. Vérifier la nécessité en retirant une preuve à la fois.
+- Difficulté uniforme par catégorie signalée sur chaque question concernée. Indices lexicaux de trois classes synthétiques, sans estimation de généralisation. L’absence de réponse exige une vérification indépendante.
+
+## Revue
+Traiter les critiques puis les majeures. Pour chaque groupe, contrôler les variantes et les références acceptables. Seule la typographie française est mécanique. Les phrases repérées lexicalement peuvent changer le sens ou être incomplètes. Ne jamais les appliquer en lot. Les propositions restent séparées des décisions et des sources.
+
+## Comptages DEV
+```json
+"""+json.dumps(stats,ensure_ascii=False,indent=2)+"\n```\n")
+if __name__=='__main__':main()

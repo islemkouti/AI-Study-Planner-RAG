@@ -1,0 +1,6 @@
+﻿expected,compatible,context_difference,contradiction,insufficient_evidence,potentially_outdated
+compatible,3,0,0,0,0
+context_difference,0,0,3,0,0
+contradiction,1,0,2,0,0
+insufficient_evidence,1,0,2,0,0
+potentially_outdated,0,0,3,0,0

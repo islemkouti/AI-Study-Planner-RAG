@@ -1,0 +1,59 @@
+from study import *
+from itertools import product
+def mcnemar(b,c):
+    n=b+c
+    return min(1,2*sum(math.comb(n,j) for j in range(min(b,c)+1))/2**n)
+def holm(vals):
+    a=[0]*len(vals);running=0
+    for j,i in enumerate(sorted(range(len(vals)),key=vals.__getitem__)):
+        running=max(running,min(1,vals[i]*(len(vals)-j)));a[i]=running
+    return a
+def compute(rows):
+    groups=sorted({r['group'] for r in rows})
+    gen=np.random.default_rng(131415)
+    weights=gen.multinomial(len(groups),[1/len(groups)]*len(groups),size=10000)
+    signs=np.array(list(product([-1,1],repeat=len(groups))))
+    systems=list(dict.fromkeys(r['model'] for r in rows))
+    data={n:{r['id']:r for r in rows if r['model']==n} for n in systems}
+    contrasts=[('B0','B3'),('B3','D10'),('D10','CT1-P0'),('CT1-P0','CT1-P1'),('CT1-P1','CT1-P1-R12'),('B0','B1'),('B0','B2'),('B3','C3-B3'),('CT1-P0','CT1-P2'),('B1','CT1-P1-R12')]
+    if len(systems)>10:contrasts.append(('CT1-P1-R12' if systems[-1]=='P1+G' else 'CT1-P1',systems[-1]))
+    tests=[];abl=[];means=[]
+    def ci(ids,values):
+        counts=np.bincount([groups.index(Q[k]['question_group_id']) for k in ids],minlength=len(groups))
+        totals=np.bincount([groups.index(Q[k]['question_group_id']) for k in ids],weights=values,minlength=len(groups))
+        d=weights@counts;ok=d>0
+        boot=(weights@totals)[ok]/d[ok]
+        low,high=np.quantile(boot,[.025,.975])
+        return dict(n=len(ids),clusters=int(sum(counts>0)),low=float(low),high=float(high),draws=len(boot))
+    for metric in ('f1','action','em','coverage','recall@5','full','ms'):
+        for name,d in data.items():
+            ids=[id for id,r in d.items() if r[metric]!=None]
+            if not ids:continue
+            v=[d[id][metric] for id in ids]
+            means.append(dict(model=name,metric=metric,mean=average(v),median=statistics.median(v),sd=statistics.stdev(v),**ci(ids,v)))
+        for j,(x,y) in enumerate(contrasts):
+            ids=[id for id in Q if data[x][id][metric]!=None and data[y][id][metric]!=None]
+            if not ids:continue
+            v=[data[y][id][metric]-data[x][id][metric] for id in ids]
+            baseline=average([data[x][id][metric] for id in ids])
+            d=average(v);s=1 if metric=='ms' else 100
+            limits=ci(ids,v)
+            abl.append(dict(before=x,after=y,metric=metric,unit='ms' if s==1 else 'points',delta=d*s,relative_pct=100*d/baseline if baseline else None,
+                median_delta=statistics.median(v)*s,sd_delta=statistics.stdev(v)*s,low=limits['low']*s,high=limits['high']*s,
+                n=len(v),groups=limits['clusters'],draws=limits['draws'],increase=sum(z>0 for z in v),decrease=sum(z<0 for z in v)))
+            if metric=='action' and j<5:
+                sums=[sum(z for id,z in zip(ids,v) if Q[id]['question_group_id']==g) for g in groups]
+                gain=v.count(1);loss=v.count(-1)
+                tests.append(dict(before=x,after=y,gain=gain,loss=loss,exact=mcnemar(gain,loss),
+                    grouped=float(np.mean(np.abs(signs@np.array(sums))>=abs(sum(sums))))))
+    for key in ('exact','grouped'):
+        for t,p in zip(tests,holm([t[key] for t in tests])):t[key+'_holm']=p
+    return dict(means=means,ablations=abl,tests=tests)
+if __name__=='__main__':
+    rows=load('rows.json')
+    r=compute(rows)
+    for k,v in r.items():csv(k+'.csv',v)
+    dump('stats.json',r)
+    for x in r['ablations']:
+        if x['metric'] in ('f1','action'):print(x['before'],x['after'],x['metric'],*[round(x[k],2) for k in ('delta','low','high')])
+    print(r['tests'])

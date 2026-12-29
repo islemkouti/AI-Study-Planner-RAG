@@ -1,0 +1,3 @@
+﻿comparison,n,gains,losses,ties,delta,min_excluding_family,max_excluding_family
+B1−B0,30,7,1,22,0.2,0.045454545454545456,0.24
+B1−B3,30,0,1,29,-0.03333333333333333,-0.045454545454545456,0.0

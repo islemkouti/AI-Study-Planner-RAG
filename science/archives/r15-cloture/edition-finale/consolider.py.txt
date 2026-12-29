@@ -1,0 +1,76 @@
+from pathlib import Path
+from collections import Counter
+import sys,json,hashlib,csv,statistics as st
+from datetime import datetime
+dest=Path(__file__).resolve().parent
+src=dest.parents[1]/'r13-r15'
+sys.path.insert(0,str(src))
+import review as r
+from html import escape
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+pin='91316aee2f16648500644123f8e0a179b57f657d3663e38b1f1e1b8b81778abc'
+assert sha(r.log)==pin
+items,k=r.queue()
+a=[json.loads(line) for line in r.log.read_text('utf8').splitlines()]
+h={x['code']:x for x in a}
+assert len(a)==len(k)==len(h)==44 and k.keys()==h.keys()
+for x in a:
+    assert datetime.fromisoformat(x['date']).tzinfo and x['erreur'] in r.classes and x['action'] in ['correcte','incorrecte']
+    assert x['exactitude'] in '0 1 2'.split() and x['soutien'] in '0 1 2 NA'.split() and isinstance(x['notes'],str)
+ids={x['code']:x['id'] for x in r.table(r.OLD/'review_private.csv')}
+rows={(x['model'],x['id']):x for x in r.load(src/'rows.json')}
+globales={x['model']:x for x in r.load(src/'global.json')}
+files={'prioritaire':['B0','B1','B3','D10','CT1-P1'],'critique':['B1','D10','CT1-P1-R12']}
+summary=[];errs=[];pairs=[];diff=[]
+def write(name,content):
+    with (dest/name).open('x',encoding='utf8') as f:f.write(content)
+def export(name,records):
+    with (dest/name).open('x',encoding='utf-8-sig',newline='') as f:
+        w=csv.DictWriter(f,fieldnames=list(records[0]));w.writeheader();w.writerows(records)
+for file,models in files.items():
+    panel={}
+    for m in models:
+        panel[m]={ids[c]:h[c] for c in h if k[c]==(file,m)}
+        assert len(panel[m])==(7 if file=='prioritaire' else 3) and panel[m].keys()==panel[models[0]].keys()
+        t=panel[m];rr=[rows[m,i] for i in t];z=globales[m]
+        nums=[int(x['soutien']) for x in t.values() if x['soutien']!='NA']
+        lex=[q['f1'] for q in rr if q['f1']!=None]
+        er=Counter(x['erreur'] for x in t.values())
+        disagree=[i for i,x in t.items() if (x['action']=='correcte')!=rows[m,i]['action']]
+        diff.extend((m,i) for i in disagree)
+        summary.append(dict(file=file,modele=m,n=len(t),exactitude=st.mean(int(x['exactitude']) for x in t.values()),soutien=st.mean(nums) if nums else None,n_soutien=len(nums),action_humaine=sum(x['action']=='correcte' for x in t.values()),action_auto=sum(x['action'] for x in rr),accord=len(t)-len(disagree),f1_apparie=st.mean(lex) if lex else None,n_f1=len(lex),f1_dev=z['f1'],action_dev=z['action'],refus_justifies_dev=z['justified'],faux_refus_dev=z['unjustified']))
+        errs.append(dict(file=file,modele=m,**{e:er[e] for e in r.classes}))
+    for m in models:
+        if m=='B1':continue
+        for metric in ['exactitude','soutien','action']:
+            val=lambda x:int(x=='correcte') if metric=='action' else int(x)
+            d=[val(x[metric])-val(panel[m][i][metric]) for i,x in panel['B1'].items() if 'NA' not in [x[metric],panel[m][i][metric]]]
+            pairs.append(dict(file=file,face_a=m,metrique=metric,n=len(d),B1_superieur=sum(x>0 for x in d),egal=sum(x==0 for x in d),B1_inferieur=sum(x<0 for x in d)))
+assert diff==[('B3','Q083')] and sha(r.log)==pin
+export('comparaison.csv',summary);export('erreurs.csv',errs);export('appariement.csv',pairs)
+def fmt(v):return f'{v:.2f}'.replace('.',',') if v!=None else 'NA'
+def label(x,y,t,size=16,color='#17354e',weight=400):
+    v.append(f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" font-weight="{weight}">{escape(str(t))}</text>')
+for f,models in files.items():
+    height=205+len(models)*64
+    v=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 {height}" font-family="Segoe UI, sans-serif"><rect width="1120" height="{height}" fill="#f4f8fc" rx="14"/>']
+    label(28,44,'DEV   /   '+('35 jugements prioritaires' if f=='prioritaire' else '9 jugements sur des cas sans réponse'),26,weight=700)
+    label(28,78,'Mêmes questions par système. Le soutien exclut les cas non applicables. Les actions sont comptées sur toute la file du système.')
+    for j,title in enumerate(['Exactitude  / 2','Soutien  / 2   (effectif)','Action correcte · humain','Action correcte · auto']):
+        label(180+230*j,124,title,16,weight=600)
+    for i,row in enumerate(x for x in summary if x['file']==f):
+        y=167+64*i
+        label(28,y,row['modele'],17,weight=700)
+        for j,metric in enumerate(['exactitude','soutien','action_humaine','action_auto']):
+            x=180+230*j;score=row[metric];n=row['n']
+            if score!=None:
+                width=120*score/(2 if j<2 else n)
+                color=['#00756b','#00756b','#2354a1','#77528f'][j]
+                v.append(f'<rect x="{x}" y="{y-13}" width="120" height="14" rx="4" fill="#dae4ee"/><rect x="{x}" y="{y-13}" width="{width}" height="14" rx="4" fill="{color}"/>')
+            value=fmt(score) if j<2 else f'{score}/{n}'
+            if j==1:value+=' ('+str(row['n_soutien'])+')'
+            label(x+127,y,value,16)
+    label(28,height-22,'Échantillon ciblé · un seul évaluateur · NA indique une absence de note applicable.',15)
+    write(f+'.svg',''.join(v)+'</svg>')
+print('44/44',diff)
+for x in pairs[:12]:print(*x.values())

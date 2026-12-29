@@ -1,0 +1,79 @@
+from common import *
+import gc,threading
+from app.retrieval import VectorStore
+from app.lexical import BM25
+import faiss,numpy as np
+from time import perf_counter as clock
+class Small(VectorStore):
+    def _encode(self,texts):
+        return np.concatenate([super(Small,self)._encode(texts[j:j+4]) for j in range(0,len(texts),4)])
+def rss():
+    a=(ctypes.c_size_t*10)()
+    require(ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(-1),a,ctypes.sizeof(a)))
+    return a[2]>>20
+def monitor(stop,stat):
+    while not stop.wait(.2):
+        stat['rss_peak']=max(stat['rss_peak'],rss())
+        stat['free_min']=min(stat['free_min'],ram()[0])
+def build(kind,data,encoder):
+    mem()
+    dest=Path(kind)
+    dest.mkdir(exist_ok=True)
+    require(not any(dest.iterdir()))
+    stat=dict(rss_peak=rss(),free_min=ram()[0])
+    stop=threading.Event()
+    threading.Thread(target=monitor,args=(stop,stat),daemon=True).start()
+    start=clock()
+    ch=chunks(data,kind)
+    store=VectorStore(encoder=encoder)
+    for d,(ext,_) in data.items():
+        mem()
+        passages=[Passage(id=k.split('/')[1],page=x['page'],location=None if x['page'] else f"Ligne {x['line']}",text=text(data,x)) for k,x in ch.items() if x['doc']==d]
+        store.add(ExtractedDocument(document=d+ext,passages=passages))
+    stat['build_s']=clock()-start
+    require(encoder._model.max_seq_length==limit)
+    real=encoder._model.tokenizer
+    require(real.num_special_tokens_to_add(pair=False)==special)
+    texts=[s.text for s in store._sources]
+    for s in texts:
+        ids=enc(s).ids
+        require(real(s,truncation=True,max_length=limit)['input_ids']==(ids if len(ids)<=limit else ids[:127]+[ids[-1]]))
+    keys=list(ch)
+    require(all(text(data,ch[k])==s for k,s in zip(keys,texts)))
+    ix=store._index
+    v=ix.reconstruct_n(0,ix.ntotal)
+    require(v.shape==(len(ch),384) and np.isfinite(v).all() and np.allclose(np.linalg.norm(v,axis=1),1,atol=1e-5))
+    faiss.write_index(ix,str(dest/'index.faiss'))
+    dump(dest/'chunks.json',ch)
+    dump(dest/'bm25.json',vars(store._lexical))
+    again=faiss.IndexFlatIP(384)
+    again.add(v)
+    lex=BM25();lex.add(texts)
+    require(vars(lex)==vars(store._lexical) and np.array_equal(faiss.serialize_index(ix),faiss.serialize_index(again)))
+    require(np.array_equal(v,faiss.read_index(str(dest/'index.faiss')).reconstruct_n(0,len(ch))))
+    engine=e.Engine.__new__(e.Engine);engine.store=store
+    engine.rank('objet imaginaire','B3')
+    result=[]
+    for j,q in enumerate(qs):
+        mem()
+        for mode in (['B1','B3'] if j%2==0 else ['B3','B1']):
+            t=clock()
+            hits=engine.rank(q['question'],mode)
+            ms=(clock()-t)*1000
+            require(len(hits)==5 and set(hits)<=set(ch))
+            result.append(dict(id=q['question_id'],mode=mode,hits=hits,ms=ms))
+    stop.set()
+    stat.update(n=len(ch),tokens=dist([x['tokens'] for x in ch.values()]),over=sum(x['tokens']>limit for x in ch.values()),
+        size=sum(p.stat().st_size for p in dest.iterdir()),max_seq_length=encoder._model.max_seq_length,
+        special=special,match_r05=sum(hist[r['id'],r['mode']]['hits']==r['hits'] for r in result) if kind=='C0' else None)
+    dump(dest/'rank.json',result);dump(dest/'stats.json',stat)
+    print(kind,stat,flush=True)
+if __name__=='__main__':
+    verify()
+    for name,info in model['files'].items():require(hashlib.file_digest((mp/name).open('rb'),'sha256').hexdigest()==info['sha256'])
+    src=units()
+    encoder=Small()
+    encoder._encode(['objet imaginaire'])
+    for kind in sys.argv[1:] or configs:
+        build(kind,src,encoder)
+        gc.collect()
